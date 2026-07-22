@@ -1,0 +1,732 @@
+[
+  {
+    "id": "ETCH-WH-0001",
+    "vendorAlarmCode": "",
+    "nameEn": "Wafer Missing",
+    "nameCn": "晶圆缺失",
+    "module": "Wafer Handling",
+    "subsystem": "Wafer Sensor",
+    "severity": "Major",
+    "alarmType": "Equipment",
+    "description": "设备期望某个槽位、站点或末端存在晶圆，但Wafer Presence反馈显示缺失。需要先建立“系统认为晶圆在哪里”和“实际晶圆可能在哪里”的完整位置清单。现场排查应先完成实际片位与软件Slot Map的核对，在位置未确认前停止自动传片，避免把单一Sensor异常扩大为双片、掉片或碰撞。",
+    "triggerCondition": "在Mapping、Pick/Place或状态核对时，预期Wafer Presence为True但传感器为False或状态组合矛盾。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "晶圆可能遗留在前一站、仍在End Effector、掉落或只是Sensor误判。",
+      "继续自动传片可能造成Double Pick、碰撞或Lot追踪错误。",
+      "设备停止Transfer并锁定相关模块。",
+      "当前Lot需要核对Wafer ID/Slot和工艺历史。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "前一步Pick/Place未真实完成",
+        "description": "机械动作失败或晶圆仍粘附在源/末端，会让目标站缺片。",
+        "frequency": "High",
+        "component": "Transfer Sequence",
+        "check": "回查前一动作的Robot Position、End Effector、源/目标Sensor和事件日志。"
+      },
+      {
+        "priority": 2,
+        "title": "Wafer Presence Sensor污染、偏移或失效",
+        "description": "光学/电容传感器可能因污染、阈值或接线产生False。",
+        "frequency": "Medium",
+        "component": "Wafer Sensor",
+        "check": "比较冗余Sensor、Mapping和Robot实际位置，由授权人员验证而非强制信号。"
+      },
+      {
+        "priority": 3,
+        "title": "Slot Map/软件位置记录不同步",
+        "description": "手动操作、恢复流程或通信中断后系统记录可能与实际状态不一致。",
+        "frequency": "Low",
+        "component": "Wafer Tracking",
+        "check": "核对Lot/Slot、Transfer State和所有站点，不直接在软件中补写位置继续运行。"
+      },
+      {
+        "priority": 4,
+        "title": "晶圆滑移、掉落或破损",
+        "description": "End Effector保持失败或机械干涉可能造成真实缺失。",
+        "frequency": "Low",
+        "component": "Wafer Path",
+        "check": "按Wafer Drop/Broken Wafer边界停止动作并由授权人员确认现场。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在Cassette Mapping、源位取片、目标放片或异常恢复后的Wafer核对阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Wafer Presence、Slot Map、Transfer State放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Wafer Missing报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：前一步Pick/Place未真实完成",
+        "action": "回查前一动作的Robot Position、End Effector、源/目标Sensor和事件日志。 比较冗余Sensor、Mapping和Robot实际位置，由授权人员验证而非强制信号。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Transfer Sequence与Wafer Sensor状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Transfer Sequence或Wafer Sensor出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "核对Lot/Slot、Transfer State和所有站点，不直接在软件中补写位置继续运行。 按Wafer Drop/Broken Wafer边界停止动作并由授权人员确认现场。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Wafer Tracking、Wafer Path及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：所有站点/槽位/End Effector的实际与软件状态一致，Sensor和Dummy Transfer重复稳定，Lot追踪无缺口",
+        "normalResult": "所有站点/槽位/End Effector的实际与软件状态一致，Sensor和Dummy Transfer重复稳定，Lot追踪无缺口，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "停止自动传片，完成厂内Wafer Reconciliation；只有每片位置和状态确认后才能恢复。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认所有站点/槽位/End Effector的实际与软件状态一致，Sensor和Dummy Transfer重复稳定，Lot追踪无缺口。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Wafer Presence",
+        "description": "晶圆存在传感器状态。应结合机械手位置、槽位信息和前后传感器一致性判断，避免单点信号误导。"
+      },
+      {
+        "name": "Slot Map",
+        "description": "Mapping得到的槽位占用结果。与实际Cassette/FOUP摆片状态不一致时应停止自动传片并核实。"
+      },
+      {
+        "name": "Transfer State",
+        "description": "传片状态机当前步骤和目标模块，用于确定异常发生在取片、搬运、对准、放片还是退出阶段。"
+      }
+    ],
+    "components": [
+      "Wafer Sensor",
+      "Cassette",
+      "Transfer Robot",
+      "Transfer Sequence",
+      "Wafer Tracking",
+      "Wafer Path"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-RF-0004",
+      "ETCH-MATCH-0001",
+      "ETCH-PLASMA-0001"
+    ],
+    "tags": [
+      "Wafer Handling",
+      "Wafer",
+      "Missing"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-WH-0002",
+    "vendorAlarmCode": "",
+    "nameEn": "Double Wafer Detected",
+    "nameCn": "检测到双片",
+    "module": "Wafer Handling",
+    "subsystem": "Wafer Sensor",
+    "severity": "Critical",
+    "alarmType": "Safety",
+    "description": "Mapping或Wafer Sensor检测到同一槽位/取片路径可能存在两片叠放，或传感器信号形态符合双片。双片会改变厚度、位置和机械间隙，是高破片风险事件。现场排查应先完成实际片位与软件Slot Map的核对，在位置未确认前停止自动传片，避免把单一Sensor异常扩大为双片、掉片或碰撞。",
+    "triggerCondition": "Slot Map厚度/边缘信号、双重Presence或取片后源位仍有Wafer等条件达到Double Wafer判定。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Equipment stops or process aborts",
+    "processAbort": true,
+    "waferRisk": "High",
+    "safetyRisk": "High",
+    "symptoms": [
+      "Robot取放可能与槽位、Aligner或Chamber入口碰撞。",
+      "叠片可能滑落、破裂并产生大量颗粒。",
+      "Lot/Slot追踪和工艺历史可能混乱。",
+      "设备应立即停止自动动作，不得尝试把双片送入Process Chamber。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "Cassette/FOUP中实际存在粘片或双片",
+        "description": "静电、液体残留、翘曲或上游搬运问题可使两片贴合。",
+        "frequency": "High",
+        "component": "Cassette",
+        "check": "保持Cassette不动并按物料异常SOP由授权人员确认，不手动分片。"
+      },
+      {
+        "priority": 2,
+        "title": "前次Place错误导致同槽已有Wafer",
+        "description": "状态恢复、Slot记录不同步或Place Failure可能形成重复放片。",
+        "frequency": "Medium",
+        "component": "Wafer Tracking",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：核对完整Transfer日志、Slot Map和前次目标位Sensor，建立实际片位清单。"
+      },
+      {
+        "priority": 3,
+        "title": "Mapping Sensor阈值、污染或位置异常",
+        "description": "光学信号受污染、Cassette位置或Teach偏差会产生假厚度。",
+        "frequency": "Low",
+        "component": "Mapping Sensor",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：重复批准的静态Mapping并比较原始波形/相邻槽位，不强制取消Double判定。"
+      },
+      {
+        "priority": 4,
+        "title": "Wafer翘曲/突出造成双边缘信号",
+        "description": "单片翘曲、Cross Slot或突出可能被算法识别为双片。",
+        "frequency": "Low",
+        "component": "Wafer Geometry",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：结合Cross Slot/Protrusion信息和Cassette定位，由物料/设备授权人员处理。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在Cassette/FOUP Mapping、取片前厚度判断或异常Place后的槽位核对的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Medium"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Wafer Presence、Slot Map、Transfer State放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Double Wafer Detected报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：Cassette/FOUP中实际存在粘片或双片",
+        "action": "保持Cassette不动并按物料异常SOP由授权人员确认，不手动分片。 核对完整Transfer日志、Slot Map和前次目标位Sensor，建立实际片位清单。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Cassette与Wafer Tracking状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Cassette或Wafer Tracking出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "重复批准的静态Mapping并比较原始波形/相邻槽位，不强制取消Double判定。 结合Cross Slot/Protrusion信息和Cassette定位，由物料/设备授权人员处理。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Mapping Sensor、Wafer Geometry及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：实际槽位经批准流程确认，Mapping原始信号与Slot Map一致，Dummy/Cassette Transfer无Double或Cross Slot报警",
+        "normalResult": "实际槽位经批准流程确认，Mapping原始信号与Slot Map一致，Dummy/Cassette Transfer无Double或Cross Slot报警，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "High"
+      }
+    ],
+    "recoverySuggestions": [
+      "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+      "不要绕过Interlock、屏蔽探测器、强制执行机构动作，或在未确认能量与危险介质状态时开腔。",
+      "记录Alarm时间、Wafer位置、Recipe Step、关键参数和现场可见状态，等待厂内授权响应人员接管。",
+      "隔离Carrier和Lot，停止Robot；由授权人员按物料与Wafer Recovery流程确认和处置，禁止自动重试取片。",
+      "只有在风险源解除、联锁链验证正常并完成厂内规定的实际槽位经批准流程确认，Mapping原始信号与Slot Map一致，Dummy/Cassette Transfer无Double或Cross Slot报警后，才可评估恢复生产。"
+    ],
+    "parameters": [
+      {
+        "name": "Wafer Presence",
+        "description": "晶圆存在传感器状态。应结合机械手位置、槽位信息和前后传感器一致性判断，避免单点信号误导。"
+      },
+      {
+        "name": "Slot Map",
+        "description": "Mapping得到的槽位占用结果。与实际Cassette/FOUP摆片状态不一致时应停止自动传片并核实。"
+      },
+      {
+        "name": "Transfer State",
+        "description": "传片状态机当前步骤和目标模块，用于确定异常发生在取片、搬运、对准、放片还是退出阶段。"
+      }
+    ],
+    "components": [
+      "Wafer Sensor",
+      "Cassette",
+      "Transfer Robot",
+      "Wafer Tracking",
+      "Mapping Sensor",
+      "Wafer Geometry"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-WH-0001",
+      "ETCH-WH-0003",
+      "ETCH-WH-0004",
+      "ETCH-WH-0005"
+    ],
+    "tags": [
+      "Wafer Handling",
+      "Double",
+      "Wafer",
+      "Detected"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-WH-0003",
+    "vendorAlarmCode": "",
+    "nameEn": "Wafer Mapping Error",
+    "nameCn": "晶圆Mapping异常",
+    "module": "Wafer Handling",
+    "subsystem": "Wafer Sensor",
+    "severity": "Major",
+    "alarmType": "Equipment",
+    "description": "Cassette/FOUP Mapping结果与允许的槽位结构不一致，可能出现缺槽、多槽、边缘位置偏差、信号不连续或与Lot信息矛盾。Mapping Error是传片前的重要保护。现场排查应先完成实际片位与软件Slot Map的核对，在位置未确认前停止自动传片，避免把单一Sensor异常扩大为双片、掉片或碰撞。",
+    "triggerCondition": "Mapping扫描未在允许时间完成，槽位边缘/数量/位置不符合配置，或重复扫描结果不一致。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "系统无法可靠知道每片Wafer位置，自动取片被禁止。",
+      "错误Slot Map可能造成空取、双片、跨槽或碰撞。",
+      "Lot追踪和后续Recipe分配可能错误。",
+      "Carrier需隔离并核对实际摆片状态。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "Carrier未正确落座、类型或槽距配置不匹配",
+        "description": "FOUP/Cassette定位偏差或配置错误会让所有槽位整体偏移。",
+        "frequency": "High",
+        "component": "Load Port and Cassette",
+        "check": "检查Dock/Clamp、Carrier类型、Slot Pitch和ID，不未经验证修改Mapping配置。"
+      },
+      {
+        "priority": 2,
+        "title": "Wafer跨槽、突出、翘曲或摆片异常",
+        "description": "真实Wafer几何异常会产生非标准边缘波形。",
+        "frequency": "Medium",
+        "component": "Wafer in Cassette",
+        "check": "查看原始Map、Cross Slot/Protrusion状态并隔离Carrier，由授权人员处理。"
+      },
+      {
+        "priority": 3,
+        "title": "Mapping Sensor污染、对准或阈值异常",
+        "description": "光学路径、Sensor位置或阈值会造成漏检/多检。",
+        "frequency": "Low",
+        "component": "Mapping Sensor",
+        "check": "比较原始信号、空载/标准Carrier结果和维护记录，按SOP清洁/校验。"
+      },
+      {
+        "priority": 4,
+        "title": "Mapping轴运动或位置反馈异常",
+        "description": "扫描轴Servo、Home/Teach或编码器问题会让扫描位置不准确。",
+        "frequency": "Low",
+        "component": "Mapper Motion",
+        "check": "检查Axis Position、Home、速度和Servo Alarm，不在Carrier状态未知时重复扫描。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在Carrier Dock完成后的自动Mapping扫描阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Wafer Presence、Slot Map、Transfer State放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Wafer Mapping Error报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：Carrier未正确落座、类型或槽距配置不匹配",
+        "action": "检查Dock/Clamp、Carrier类型、Slot Pitch和ID，不未经验证修改Mapping配置。 查看原始Map、Cross Slot/Protrusion状态并隔离Carrier，由授权人员处理。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Load Port and Cassette与Wafer in Cassette状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Load Port and Cassette或Wafer in Cassette出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "比较原始信号、空载/标准Carrier结果和维护记录，按SOP清洁/校验。 检查Axis Position、Home、速度和Servo Alarm，不在Carrier状态未知时重复扫描。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Mapping Sensor、Mapper Motion及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：标准与目标Carrier的重复Mapping一致，槽位/边缘位置符合配置，Sensor/Axis诊断正常",
+        "normalResult": "标准与目标Carrier的重复Mapping一致，槽位/边缘位置符合配置，Sensor/Axis诊断正常，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "停止自动取片并隔离Carrier；核对Carrier落座、实际片位和Mapper状态后，按SOP执行一次受控Remap。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认标准与目标Carrier的重复Mapping一致，槽位/边缘位置符合配置，Sensor/Axis诊断正常。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Wafer Presence",
+        "description": "晶圆存在传感器状态。应结合机械手位置、槽位信息和前后传感器一致性判断，避免单点信号误导。"
+      },
+      {
+        "name": "Slot Map",
+        "description": "Mapping得到的槽位占用结果。与实际Cassette/FOUP摆片状态不一致时应停止自动传片并核实。"
+      },
+      {
+        "name": "Transfer State",
+        "description": "传片状态机当前步骤和目标模块，用于确定异常发生在取片、搬运、对准、放片还是退出阶段。"
+      }
+    ],
+    "components": [
+      "Wafer Sensor",
+      "Cassette",
+      "Transfer Robot",
+      "Load Port and Cassette",
+      "Wafer in Cassette",
+      "Mapping Sensor",
+      "Mapper Motion"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-WH-0001",
+      "ETCH-WH-0002",
+      "ETCH-WH-0004",
+      "ETCH-WH-0005"
+    ],
+    "tags": [
+      "Wafer Handling",
+      "Wafer",
+      "Mapping",
+      "Error"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-WH-0004",
+    "vendorAlarmCode": "",
+    "nameEn": "Cross Slot Detected",
+    "nameCn": "检测到晶圆跨槽",
+    "module": "Wafer Handling",
+    "subsystem": "Wafer Sensor",
+    "severity": "Critical",
+    "alarmType": "Safety",
+    "description": "Mapping检测到晶圆边缘同时占据相邻槽位范围，提示Wafer可能倾斜、跨槽、突出或Cassette定位异常。此状态下Robot进入槽位极易碰撞和破片。现场排查应先完成实际片位与软件Slot Map的核对，在位置未确认前停止自动传片，避免把单一Sensor异常扩大为双片、掉片或碰撞。",
+    "triggerCondition": "Mapping波形显示单片边缘跨越两个槽位窗口，或Wafer位置偏差达到Cross Slot判定。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Equipment stops or process aborts",
+    "processAbort": true,
+    "waferRisk": "High",
+    "safetyRisk": "High",
+    "symptoms": [
+      "自动取片立即禁止，避免Robot与晶圆/Cassette碰撞。",
+      "Wafer可能已受力、翘曲或边缘损伤。",
+      "继续Mapping/运动可能使晶圆滑落或破裂。",
+      "Carrier和Lot需隔离，由授权人员按物料安全流程处理。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "晶圆实际跨槽或未完全进入槽位",
+        "description": "上游放片偏差、Carrier搬运冲击或手动操作可能导致真实Cross Slot。",
+        "frequency": "High",
+        "component": "Wafer in Cassette",
+        "check": "不要移动Robot/Carrier；由授权人员按Cross Slot SOP确认并处置。"
+      },
+      {
+        "priority": 2,
+        "title": "晶圆翘曲、破损或边缘突出",
+        "description": "几何异常可能跨越Mapping窗口并增加破片风险。",
+        "frequency": "Medium",
+        "component": "Wafer",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：隔离Lot并由物料/设备人员检查，未经许可不要手动推片。"
+      },
+      {
+        "priority": 3,
+        "title": "Carrier落座/倾斜或槽位结构异常",
+        "description": "Cassette定位、变形或Dock不完全会使整体槽位偏移。",
+        "frequency": "Low",
+        "component": "Cassette and Load Port",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：检查Dock/Clamp和Map整体偏移，由授权人员在安全状态处理Carrier。"
+      },
+      {
+        "priority": 4,
+        "title": "Mapping Sensor/轴位置误判",
+        "description": "Sensor污染、Teach/Home或扫描轴位置异常可能产生假Cross Slot。",
+        "frequency": "Low",
+        "component": "Mapping System",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：在移除风险Carrier后使用批准标准件验证Sensor/Axis，不直接忽略报警。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在Carrier Mapping、Remap或装载后槽位安全检查阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Medium"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Wafer Presence、Slot Map、Transfer State放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Cross Slot Detected报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：晶圆实际跨槽或未完全进入槽位",
+        "action": "不要移动Robot/Carrier；由授权人员按Cross Slot SOP确认并处置。 隔离Lot并由物料/设备人员检查，未经许可不要手动推片。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Wafer in Cassette与Wafer状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Wafer in Cassette或Wafer出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "检查Dock/Clamp和Map整体偏移，由授权人员在安全状态处理Carrier。 在移除风险Carrier后使用批准标准件验证Sensor/Axis，不直接忽略报警。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Cassette and Load Port、Mapping System及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：风险Carrier已按流程处置，标准Carrier重复Mapping无Cross Slot，Sensor/Axis/Load Port定位正常",
+        "normalResult": "风险Carrier已按流程处置，标准Carrier重复Mapping无Cross Slot，Sensor/Axis/Load Port定位正常，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "High"
+      }
+    ],
+    "recoverySuggestions": [
+      "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+      "不要绕过Interlock、屏蔽探测器、强制执行机构动作，或在未确认能量与危险介质状态时开腔。",
+      "记录Alarm时间、Wafer位置、Recipe Step、关键参数和现场可见状态，等待厂内授权响应人员接管。",
+      "立即停止自动运动并隔离Carrier；等待物料与设备授权人员按Cross Slot/LOTO流程接管。",
+      "只有在风险源解除、联锁链验证正常并完成厂内规定的风险Carrier已按流程处置，标准Carrier重复Mapping无Cross Slot，Sensor/Axis/Load Port定位正常后，才可评估恢复生产。"
+    ],
+    "parameters": [
+      {
+        "name": "Wafer Presence",
+        "description": "晶圆存在传感器状态。应结合机械手位置、槽位信息和前后传感器一致性判断，避免单点信号误导。"
+      },
+      {
+        "name": "Slot Map",
+        "description": "Mapping得到的槽位占用结果。与实际Cassette/FOUP摆片状态不一致时应停止自动传片并核实。"
+      },
+      {
+        "name": "Transfer State",
+        "description": "传片状态机当前步骤和目标模块，用于确定异常发生在取片、搬运、对准、放片还是退出阶段。"
+      }
+    ],
+    "components": [
+      "Wafer Sensor",
+      "Cassette",
+      "Transfer Robot",
+      "Wafer in Cassette",
+      "Wafer",
+      "Cassette and Load Port",
+      "Mapping System"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-WH-0001",
+      "ETCH-WH-0002",
+      "ETCH-WH-0003",
+      "ETCH-WH-0005"
+    ],
+    "tags": [
+      "Wafer Handling",
+      "Cross",
+      "Slot",
+      "Detected"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-WH-0005",
+    "vendorAlarmCode": "",
+    "nameEn": "Wafer Jam",
+    "nameCn": "晶圆卡滞",
+    "module": "Wafer Handling",
+    "subsystem": "Wafer Sensor",
+    "severity": "Critical",
+    "alarmType": "Safety",
+    "description": "Wafer在传输路径、槽位、门阀或目标站附近发生卡滞，或系统根据Robot负载/位置与Sensor判断存在机械干涉。晶圆真实位置不明确前，任何继续运动都可能扩大破片与部件损伤。现场排查应先完成实际片位与软件Slot Map的核对，在位置未确认前停止自动传片，避免把单一Sensor异常扩大为双片、掉片或碰撞。",
+    "triggerCondition": "Robot运动受阻、Wafer Sensor组合异常、Servo负载升高或Wafer未按预期进入/离开目标区域。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Equipment stops or process aborts",
+    "processAbort": true,
+    "waferRisk": "High",
+    "safetyRisk": "High",
+    "symptoms": [
+      "可能造成晶圆破裂、颗粒污染、阀门/End Effector/ESC损伤。",
+      "Robot和相关阀门立即停止并保持Interlock。",
+      "若碎片位于Seal面或真空腔，后续开关阀会扩大损伤。",
+      "受影响Lot和模块需隔离并执行Broken Wafer评估。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "Wafer偏心、翘曲或突出造成机械干涉",
+        "description": "几何/位置异常可能在槽口、阀门或Chamber入口卡住。",
+        "frequency": "High",
+        "component": "Wafer Path",
+        "check": "保持所有机构不动，记录Robot/Valve/Wafer Sensor状态，由授权人员确认现场。"
+      },
+      {
+        "priority": 2,
+        "title": "Robot Teach/Home偏移或运动轨迹异常",
+        "description": "位置校准变化可能使End Effector与目标/阀门间隙不足。",
+        "frequency": "Medium",
+        "component": "Robot Positioning",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：保存Target/Actual、轴电流和最近Teach/维护记录，不现场Jog尝试脱困。"
+      },
+      {
+        "priority": 3,
+        "title": "门阀/Slot Valve未完全打开或反馈错误",
+        "description": "实际开度不足会与晶圆/End Effector发生干涉。",
+        "frequency": "Low",
+        "component": "Transfer Valve",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：核对Valve Command/Position/Limit和Pressure Interlock，禁止再次动作阀门。"
+      },
+      {
+        "priority": 4,
+        "title": "Wafer Sensor/Servo负载误判",
+        "description": "Sensor或反馈异常可能产生假Jam，但验证前按真实卡片处理。",
+        "frequency": "Low",
+        "component": "Wafer Detection",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：由授权人员使用批准方法确认晶圆位置并检查传感/运动数据。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在取片、通过门阀、放片或Robot退出的任何传输阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Medium"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Wafer Presence、Slot Map、Transfer State放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Wafer Jam报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：Wafer偏心、翘曲或突出造成机械干涉",
+        "action": "保持所有机构不动，记录Robot/Valve/Wafer Sensor状态，由授权人员确认现场。 保存Target/Actual、轴电流和最近Teach/维护记录，不现场Jog尝试脱困。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Wafer Path与Robot Positioning状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Wafer Path或Robot Positioning出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "核对Valve Command/Position/Limit和Pressure Interlock，禁止再次动作阀门。 由授权人员使用批准方法确认晶圆位置并检查传感/运动数据。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Transfer Valve、Wafer Detection及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：完成Wafer Recovery与清洁检查，Robot/Valve/Sensor在批准Dummy循环中无干涉，颗粒和Qualification合格",
+        "normalResult": "完成Wafer Recovery与清洁检查，Robot/Valve/Sensor在批准Dummy循环中无干涉，颗粒和Qualification合格，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "High"
+      }
+    ],
+    "recoverySuggestions": [
+      "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+      "不要绕过Interlock、屏蔽探测器、强制执行机构动作，或在未确认能量与危险介质状态时开腔。",
+      "记录Alarm时间、Wafer位置、Recipe Step、关键参数和现场可见状态，等待厂内授权响应人员接管。",
+      "停止进一步操作，隔离机械区域并按Wafer Jam/Broken Wafer、EHS和LOTO流程处理；禁止手动拉扯晶圆。",
+      "只有在风险源解除、联锁链验证正常并完成厂内规定的完成Wafer Recovery与清洁检查，Robot/Valve/Sensor在批准Dummy循环中无干涉，颗粒和Qualification合格后，才可评估恢复生产。"
+    ],
+    "parameters": [
+      {
+        "name": "Wafer Presence",
+        "description": "晶圆存在传感器状态。应结合机械手位置、槽位信息和前后传感器一致性判断，避免单点信号误导。"
+      },
+      {
+        "name": "Slot Map",
+        "description": "Mapping得到的槽位占用结果。与实际Cassette/FOUP摆片状态不一致时应停止自动传片并核实。"
+      },
+      {
+        "name": "Transfer State",
+        "description": "传片状态机当前步骤和目标模块，用于确定异常发生在取片、搬运、对准、放片还是退出阶段。"
+      }
+    ],
+    "components": [
+      "Wafer Sensor",
+      "Cassette",
+      "Transfer Robot",
+      "Wafer Path",
+      "Robot Positioning",
+      "Transfer Valve",
+      "Wafer Detection"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-WH-0001",
+      "ETCH-WH-0002",
+      "ETCH-WH-0003",
+      "ETCH-WH-0004"
+    ],
+    "tags": [
+      "Wafer Handling",
+      "Wafer",
+      "Jam"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  }
+]

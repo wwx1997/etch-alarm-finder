@@ -1,0 +1,144 @@
+[
+  {
+    "id": "ETCH-COMM-0001",
+    "vendorAlarmCode": "",
+    "nameEn": "PLC Communication Lost",
+    "nameCn": "PLC通信丢失",
+    "module": "Communication",
+    "subsystem": "Controller",
+    "severity": "Major",
+    "alarmType": "Communication",
+    "description": "设备主控制器与PLC之间的通信或Heartbeat中断，导致I/O、Interlock、模块状态和动作命令无法可靠交换。PLC通常承担底层设备与安全相关联锁，因此通信丢失时设备应保持Fail-safe状态。现场排查应区分单节点、本地网络和主控制器/PLC系统级故障，并确认屏幕上的最后反馈是否已经冻结或过期。",
+    "triggerCondition": "PLC Heartbeat、网络会话或数据更新时间超过允许窗口，或连续通信错误达到报警条件。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "Gas、RF、Robot、Valve等模块命令与反馈可能冻结，Process立即Abort。",
+      "屏幕显示的最后状态可能过期，不能作为真实现场依据。",
+      "多个模块同时报警通常是通信故障的后果，不应逐个盲目复位。",
+      "安全PLC与标准PLC需区分；任何安全链异常不得绕过。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "PLC供电、CPU或运行模式异常",
+        "description": "PLC重启、Stop/Fault模式或程序看门狗会中断Heartbeat。",
+        "frequency": "High",
+        "component": "PLC",
+        "check": "检查PLC本地RUN/Fault、上电/Watchdog记录和首发诊断，由控制授权人员处理。"
+      },
+      {
+        "priority": 2,
+        "title": "网络交换机、端口或线缆异常",
+        "description": "链路掉线、端口错误、环路或连接器问题会造成通信中断。",
+        "frequency": "Medium",
+        "component": "Control Network",
+        "check": "检查Link、错误计数、同网段模块和事件时间线，不在运行中随意重接关键网络。"
+      },
+      {
+        "priority": 3,
+        "title": "上位控制器负载、软件或网卡异常",
+        "description": "进程阻塞、资源耗尽或Controller重启可能停止轮询。",
+        "frequency": "Low",
+        "component": "Equipment Controller",
+        "check": "查看Controller日志、CPU/内存、系统时间和其他服务状态，保留故障现场。"
+      },
+      {
+        "priority": 4,
+        "title": "地址/配置变更或网络冲突",
+        "description": "维护后IP、节点、固件或程序版本不一致会导致无法建立会话。",
+        "frequency": "Low",
+        "component": "PLC Configuration",
+        "check": "核对批准的网络与程序版本、变更记录，不尝试未知下载或在线修改。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在设备初始化或任何自动运行期间的连续PLC Heartbeat监控的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Communication Status、Heartbeat、Network Link放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的PLC Communication Lost报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：PLC供电、CPU或运行模式异常",
+        "action": "检查PLC本地RUN/Fault、上电/Watchdog记录和首发诊断，由控制授权人员处理。 检查Link、错误计数、同网段模块和事件时间线，不在运行中随意重接关键网络。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "PLC与Control Network状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "PLC或Control Network出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "查看Controller日志、CPU/内存、系统时间和其他服务状态，保留故障现场。 核对批准的网络与程序版本、变更记录，不尝试未知下载或在线修改。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Equipment Controller、PLC Configuration及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：PLC与上位机持续通信、Heartbeat和I/O实时更新、错误计数不增长，完整空跑与全部关键Interlock测试通过",
+        "normalResult": "PLC与上位机持续通信、Heartbeat和I/O实时更新、错误计数不增长，完整空跑与全部关键Interlock测试通过，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "先确认设备危险能量和各模块真实状态，由控制授权人员按SOP恢复PLC/网络；通信恢复后逐项验证I/O和Interlock再运行。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认PLC与上位机持续通信、Heartbeat和I/O实时更新、错误计数不增长，完整空跑与全部关键Interlock测试通过。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Communication Status",
+        "description": "模块通信在线、超时和错误汇总状态。显示在线并不代表数据一定实时，还应核对更新时间和错误计数。"
+      },
+      {
+        "name": "Heartbeat",
+        "description": "控制器周期性更新的生命信号。需关注丢失时长、是否仅单节点受影响以及其他反馈是否同时冻结。"
+      },
+      {
+        "name": "Network Link",
+        "description": "网络物理链路和端口状态。应结合错误计数、相邻节点和故障时间判断是单点连接还是网络级问题。"
+      }
+    ],
+    "components": [
+      "Controller",
+      "Network Switch",
+      "Communication Cable",
+      "PLC",
+      "Control Network",
+      "Equipment Controller",
+      "PLC Configuration"
+    ],
+    "relatedAlarmIds": [],
+    "tags": [
+      "Communication",
+      "PLC",
+      "Communication",
+      "Lost"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  }
+]

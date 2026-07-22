@@ -1,0 +1,728 @@
+[
+  {
+    "id": "ETCH-APC-0001",
+    "vendorAlarmCode": "",
+    "nameEn": "APC Position Error",
+    "nameCn": "APC位置异常",
+    "module": "APC",
+    "subsystem": "APC Valve",
+    "severity": "Major",
+    "alarmType": "Equipment",
+    "description": "APC/Throttle Valve的命令位置与实际位置反馈持续不一致，或阀位变化不符合控制器预期。它既可能是阀体/执行机构问题，也可能是位置传感、气源、通信或前置Interlock造成。现场排查应把Pressure、APC Command/Position、总Gas Flow和Foreline条件一起比较，判断控制器是在补偿外部扰动，还是阀门/反馈本身造成异常。",
+    "triggerCondition": "APC Command变化后，Position未在规定时间/偏差内跟随，或反馈越界、跳变、固定不动。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "腔体压力可能偏高、偏低或持续振荡，影响Plasma与Etch结果。",
+      "压力控制器可能输出饱和仍无法纠正，触发Process Abort。",
+      "若阀位反馈不可信，设备无法确认泵路导通状态。",
+      "反复驱动可能加重阀体或执行机构磨损。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "阀体受沉积影响或机械阻力增大",
+        "description": "刻蚀副产物、摩擦或密封状态会让阀门动作迟缓或卡在局部位置。",
+        "frequency": "High",
+        "component": "APC Valve",
+        "check": "同步观察Command、Position和Pressure，判断阀位是否停顿、迟滞或在特定区域重复失败。"
+      },
+      {
+        "priority": 2,
+        "title": "执行器、Motor Drive或气动条件异常",
+        "description": "驱动故障、CDA不足或电磁阀问题会造成阀门不动/动作慢。",
+        "frequency": "Medium",
+        "component": "APC Actuator",
+        "check": "检查Drive Ready、Motor Alarm、CDA和动作时间，不在有压差或未LOTO时拆修。"
+      },
+      {
+        "priority": 3,
+        "title": "位置传感器/Home基准异常",
+        "description": "编码器、Limit或Home偏移会让显示位置与真实开度不一致。",
+        "frequency": "Low",
+        "component": "APC Position Sensor",
+        "check": "比较Home结果、Limit、Command/Feedback和重复位置，确认是否信号跳变或零点漂移。"
+      },
+      {
+        "priority": 4,
+        "title": "控制器通信或前置条件阻止动作",
+        "description": "APC Controller掉线、模式错误或阀门Interlock未满足会使命令不被执行。",
+        "frequency": "Low",
+        "component": "APC Controller",
+        "check": "核对通信、Auto/Manual模式、阀许可和Pump/Gate Valve状态，不强制Interlock。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在Pressure建立、闭环稳压、Pump Down或APC初始化阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把APC Command、APC Position、Chamber Pressure放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的APC Position Error报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：阀体受沉积影响或机械阻力增大",
+        "action": "同步观察Command、Position和Pressure，判断阀位是否停顿、迟滞或在特定区域重复失败。 检查Drive Ready、Motor Alarm、CDA和动作时间，不在有压差或未LOTO时拆修。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "APC Valve与APC Actuator状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "APC Valve或APC Actuator出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "比较Home结果、Limit、Command/Feedback和重复位置，确认是否信号跳变或零点漂移。 核对通信、Auto/Manual模式、阀许可和Pump/Gate Valve状态，不强制Interlock。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "APC Position Sensor、APC Controller及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：APC在全批准工作区间内平滑跟随Command，位置重复性和Home正常，Pressure响应稳定且无异常噪声",
+        "normalResult": "APC在全批准工作区间内平滑跟随Command，位置重复性和Home正常，Pressure响应稳定且无异常噪声，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "在确认Pressure和阀门两侧状态安全后按SOP重新Home/初始化一次；仍有位置偏差时停止反复动作并升级。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认APC在全批准工作区间内平滑跟随Command，位置重复性和Home正常，Pressure响应稳定且无异常噪声。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "APC Command",
+        "description": "压力控制器对节流阀发出的目标位置或控制输出，用于识别控制器是否正在主动补偿压力偏差。"
+      },
+      {
+        "name": "APC Position",
+        "description": "APC/Throttle Valve实际位置反馈。应与位置命令、压力误差和控制方向一起判断。"
+      },
+      {
+        "name": "Chamber Pressure",
+        "description": "腔体压力的实时反馈。排查时重点观察抽气斜率、稳定段波动、设定值偏差以及反馈是否出现不合理跳变。"
+      }
+    ],
+    "components": [
+      "APC Valve",
+      "Position Sensor",
+      "APC Controller",
+      "APC Actuator",
+      "APC Position Sensor"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-RF-0004",
+      "ETCH-MATCH-0001",
+      "ETCH-PLASMA-0001"
+    ],
+    "tags": [
+      "APC",
+      "APC",
+      "Position",
+      "Error"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-APC-0002",
+    "vendorAlarmCode": "",
+    "nameEn": "APC Communication Lost",
+    "nameCn": "APC通信丢失",
+    "module": "APC",
+    "subsystem": "APC Valve",
+    "severity": "Major",
+    "alarmType": "Communication",
+    "description": "设备与APC Controller之间的通信中断，无法可靠获得阀位、控制模式和故障状态。最后显示的APC位置可能已经过期，不能作为当前阀门真实开度的依据。现场排查应把Pressure、APC Command/Position、总Gas Flow和Foreline条件一起比较，判断控制器是在补偿外部扰动，还是阀门/反馈本身造成异常。",
+    "triggerCondition": "APC节点心跳、轮询响应或网络状态在允许时间内没有更新。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "压力闭环失去控制，设备通常关闭Gas/RF并Abort。",
+      "阀门可能停在最后位置，腔体Pressure将取决于气体与泵路状态。",
+      "Pump Down或Vent序列可能被禁止，避免阀位不确定。",
+      "当前Wafer需根据通信中断时的Pressure/RF状态评估。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "APC Controller供电或本体重启",
+        "description": "电源波动、内部Fault或过温会使通信节点离线。",
+        "frequency": "High",
+        "component": "APC Controller",
+        "check": "查看本地状态、上电记录和首发故障，确认是否伴随阀位反馈同时冻结。"
+      },
+      {
+        "priority": 2,
+        "title": "网络线缆、连接器或端口异常",
+        "description": "真空泵/阀附近振动、线缆或端口问题可能造成间歇掉线。",
+        "frequency": "Medium",
+        "component": "APC Communication",
+        "check": "检查链路状态、错误计数、相邻节点和复发条件，由授权人员处理连接。"
+      },
+      {
+        "priority": 3,
+        "title": "PLC/网关或控制任务异常",
+        "description": "主站负载、网关重启可能同时影响APC及其他模块。",
+        "frequency": "Low",
+        "component": "Equipment Controller",
+        "check": "核对PLC Heartbeat、其他通信Alarm和事件时间线，判断是否系统级故障。"
+      },
+      {
+        "priority": 4,
+        "title": "节点地址/模式或更换后配置错误",
+        "description": "维护后通信参数、Remote模式不一致会使本地正常但设备无法控制。",
+        "frequency": "Low",
+        "component": "APC Configuration",
+        "check": "比较批准配置、备件记录和本地面板，不在运行中试改未知参数。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在设备初始化或Pump Down/Process期间的连续APC通信监控的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Chamber Pressure、APC Position、Pressure Setpoint放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的APC Communication Lost报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：APC Controller供电或本体重启",
+        "action": "查看本地状态、上电记录和首发故障，确认是否伴随阀位反馈同时冻结。 检查链路状态、错误计数、相邻节点和复发条件，由授权人员处理连接。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "APC Controller与APC Communication状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "APC Controller或APC Communication出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "核对PLC Heartbeat、其他通信Alarm和事件时间线，判断是否系统级故障。 比较批准配置、备件记录和本地面板，不在运行中试改未知参数。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Equipment Controller、APC Configuration及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：APC持续在线、错误计数不增长，Command/Position实时更新，受控Pressure Ramp和稳压验证正常",
+        "normalResult": "APC持续在线、错误计数不增长，Command/Position实时更新，受控Pressure Ramp和稳压验证正常，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "先关闭Gas/RF并确认腔体Pressure受控，再按SOP恢复APC通信和Home；阀位未确认前不得恢复Process。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认APC持续在线、错误计数不增长，Command/Position实时更新，受控Pressure Ramp和稳压验证正常。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Chamber Pressure",
+        "description": "腔体压力的实时反馈。排查时重点观察抽气斜率、稳定段波动、设定值偏差以及反馈是否出现不合理跳变。"
+      },
+      {
+        "name": "APC Position",
+        "description": "APC/Throttle Valve实际位置反馈。应与位置命令、压力误差和控制方向一起判断。"
+      },
+      {
+        "name": "Pressure Setpoint",
+        "description": "Recipe要求的腔体压力目标值。诊断时需确认当前Step、气体流量和泵路配置与该目标相匹配。"
+      }
+    ],
+    "components": [
+      "APC Valve",
+      "APC Controller",
+      "Pressure Gauge",
+      "APC Communication",
+      "Equipment Controller",
+      "APC Configuration"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-APC-0001",
+      "ETCH-APC-0003",
+      "ETCH-APC-0004",
+      "ETCH-APC-0005"
+    ],
+    "tags": [
+      "APC",
+      "APC",
+      "Communication",
+      "Lost"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-APC-0003",
+    "vendorAlarmCode": "",
+    "nameEn": "APC Control Timeout",
+    "nameCn": "APC控制超时",
+    "module": "APC",
+    "subsystem": "APC Valve",
+    "severity": "Major",
+    "alarmType": "Process",
+    "description": "压力控制器在规定时间内无法把Chamber Pressure拉入Setpoint稳定带。超时可能来自APC阀已到控制极限，也可能是Gas负载、泵速、阀响应或Pressure Gauge使闭环没有可行解。现场排查应把Pressure、APC Command/Position、总Gas Flow和Foreline条件一起比较，判断控制器是在补偿外部扰动，还是阀门/反馈本身造成异常。",
+    "triggerCondition": "Pressure Control启动后计时结束，Pressure仍未进入允许偏差，或进入后无法保持规定稳定时间。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": true,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "Recipe停在Pressure Stabilization，点火/主工艺无法开始。",
+      "APC阀可能长期处于极限开度，增加控制不稳定风险。",
+      "Gas已流动但Step未前进，当前Wafer表面暴露时间改变。",
+      "反复超时可能掩盖供气、泵路或Gauge根因。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "气体总流量/比例未达到预期",
+        "description": "MFC偏差、供压或阀门异常会改变Pressure控制所需负载。",
+        "frequency": "High",
+        "component": "Gas Delivery",
+        "check": "核对所有Gas Setpoint/Actual和MFC Valve Output，确认总流量真实稳定。"
+      },
+      {
+        "priority": 2,
+        "title": "APC阀到极限或动作迟缓",
+        "description": "阀位余量不足、沉积/摩擦或位置偏差使控制器无法继续纠正。",
+        "frequency": "Medium",
+        "component": "APC Valve",
+        "check": "查看APC Command/Position是否到开/关极限、是否有迟滞和位置Alarm。"
+      },
+      {
+        "priority": 3,
+        "title": "泵组/Foreline条件使有效抽速异常",
+        "description": "Dry Pump、Gate Valve或Foreline变化会改变压力—阀位关系。",
+        "frequency": "Low",
+        "component": "Vacuum Path",
+        "check": "检查Pump Ready、Gate Valve、Foreline Pressure和相同Recipe历史阀位。"
+      },
+      {
+        "priority": 4,
+        "title": "Pressure Gauge或控制配置异常",
+        "description": "Gauge漂移、错误Setpoint/单位或不匹配的控制参数会造成假超时。",
+        "frequency": "Low",
+        "component": "Pressure Controller",
+        "check": "交叉比较Gauge、批准Recipe、Setpoint和相邻腔体；不要未经验证延长Timeout或修改PID。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在Gas开启后的Pressure Stabilization、Step切换或点火准备阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Chamber Pressure、APC Position、Pressure Setpoint放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的APC Control Timeout报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：气体总流量/比例未达到预期",
+        "action": "核对所有Gas Setpoint/Actual和MFC Valve Output，确认总流量真实稳定。 查看APC Command/Position是否到开/关极限、是否有迟滞和位置Alarm。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Gas Delivery与APC Valve状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Gas Delivery或APC Valve出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "检查Pump Ready、Gate Valve、Foreline Pressure和相同Recipe历史阀位。 交叉比较Gauge、批准Recipe、Setpoint和相邻腔体；不要未经验证延长Timeout或修改PID。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Vacuum Path、Pressure Controller及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：Pressure按历史时间进入并保持稳定带，APC位置有调节余量，Gas/Foreline/Gauge趋势正常",
+        "normalResult": "Pressure按历史时间进入并保持稳定带，APC位置有调节余量，Gas/Foreline/Gauge趋势正常，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "先确认APC处于哪个控制极限，再沿对应的进气或抽速方向排查；不要只增加Stabilization Timeout。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认Pressure按历史时间进入并保持稳定带，APC位置有调节余量，Gas/Foreline/Gauge趋势正常。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Chamber Pressure",
+        "description": "腔体压力的实时反馈。排查时重点观察抽气斜率、稳定段波动、设定值偏差以及反馈是否出现不合理跳变。"
+      },
+      {
+        "name": "APC Position",
+        "description": "APC/Throttle Valve实际位置反馈。应与位置命令、压力误差和控制方向一起判断。"
+      },
+      {
+        "name": "Pressure Setpoint",
+        "description": "Recipe要求的腔体压力目标值。诊断时需确认当前Step、气体流量和泵路配置与该目标相匹配。"
+      }
+    ],
+    "components": [
+      "APC Valve",
+      "APC Controller",
+      "Pressure Gauge",
+      "Gas Delivery",
+      "Vacuum Path",
+      "Pressure Controller"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-APC-0001",
+      "ETCH-APC-0002",
+      "ETCH-APC-0004",
+      "ETCH-APC-0005"
+    ],
+    "tags": [
+      "APC",
+      "APC",
+      "Control",
+      "Timeout"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-APC-0004",
+    "vendorAlarmCode": "",
+    "nameEn": "Pressure Control Unstable",
+    "nameCn": "压力控制不稳定",
+    "module": "APC",
+    "subsystem": "APC Valve",
+    "severity": "Major",
+    "alarmType": "Process",
+    "description": "闭环压力围绕Setpoint持续摆动、锯齿或随机波动，超过当前工艺允许的稳定度。压力不稳可能由APC阀控制、MFC流量、泵/Foreline扰动或Pressure Gauge噪声共同引起。现场排查应把Pressure、APC Command/Position、总Gas Flow和Foreline条件一起比较，判断控制器是在补偿外部扰动，还是阀门/反馈本身造成异常。",
+    "triggerCondition": "Pressure偏差幅度、变化率或稳定时间在闭环控制期间超过设备配置条件。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": true,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "Plasma密度、RF Match和OES随压力变化，影响Etch Rate与Uniformity。",
+      "APC执行机构可能频繁往返，增加机械负担。",
+      "Endpoint信噪比和Step完成条件可能受到影响。",
+      "严重振荡会引发Process Abort和Wafer风险。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "APC阀迟滞、摩擦或控制振荡",
+        "description": "Command反复变化而Position滞后会形成闭环极限循环。",
+        "frequency": "High",
+        "component": "APC Valve",
+        "check": "叠加Pressure、Command、Position，判断是控制命令先振荡还是阀位跟随异常。"
+      },
+      {
+        "priority": 2,
+        "title": "MFC流量或供压波动",
+        "description": "总气体负载变化会让Pressure随之摆动。",
+        "frequency": "Medium",
+        "component": "Gas Delivery",
+        "check": "比较各路Gas Actual、Valve Output和Pressure相位，识别先行波动气路。"
+      },
+      {
+        "priority": 3,
+        "title": "泵速、Foreline或排气条件波动",
+        "description": "泵负载和下游背压变化会调制有效抽速。",
+        "frequency": "Low",
+        "component": "Vacuum Pump",
+        "check": "检查Foreline Pressure、Pump Load和Exhaust/Abatement趋势是否同频。"
+      },
+      {
+        "priority": 4,
+        "title": "Pressure Gauge信号噪声或污染",
+        "description": "Gauge噪声会驱使真实APC阀不必要地来回动作。",
+        "frequency": "Low",
+        "component": "Pressure Gauge",
+        "check": "用第二Gauge、APC实际位置和Plasma/RF响应交叉验证是否为真实压力波动。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在Gas稳定、Main Etch、Endpoint或Chamber Clean的恒压阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Chamber Pressure、APC Position、Pressure Setpoint放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Pressure Control Unstable报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：APC阀迟滞、摩擦或控制振荡",
+        "action": "叠加Pressure、Command、Position，判断是控制命令先振荡还是阀位跟随异常。 比较各路Gas Actual、Valve Output和Pressure相位，识别先行波动气路。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "APC Valve与Gas Delivery状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "APC Valve或Gas Delivery出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "检查Foreline Pressure、Pump Load和Exhaust/Abatement趋势是否同频。 用第二Gauge、APC实际位置和Plasma/RF响应交叉验证是否为真实压力波动。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Vacuum Pump、Pressure Gauge及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：Pressure稳定度恢复历史带，APC命令/位置平滑，Gas与Foreline无同频异常且Qualification重复性合格",
+        "normalResult": "Pressure稳定度恢复历史带，APC命令/位置平滑，Gas与Foreline无同频异常且Qualification重复性合格，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "先处理最先波动的流量、Gauge或泵路证据；未经工程变更不得现场调PID掩盖硬件问题。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认Pressure稳定度恢复历史带，APC命令/位置平滑，Gas与Foreline无同频异常且Qualification重复性合格。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Chamber Pressure",
+        "description": "腔体压力的实时反馈。排查时重点观察抽气斜率、稳定段波动、设定值偏差以及反馈是否出现不合理跳变。"
+      },
+      {
+        "name": "APC Position",
+        "description": "APC/Throttle Valve实际位置反馈。应与位置命令、压力误差和控制方向一起判断。"
+      },
+      {
+        "name": "Pressure Setpoint",
+        "description": "Recipe要求的腔体压力目标值。诊断时需确认当前Step、气体流量和泵路配置与该目标相匹配。"
+      }
+    ],
+    "components": [
+      "APC Valve",
+      "APC Controller",
+      "Pressure Gauge",
+      "Gas Delivery",
+      "Vacuum Pump"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-APC-0001",
+      "ETCH-APC-0002",
+      "ETCH-APC-0003",
+      "ETCH-APC-0005"
+    ],
+    "tags": [
+      "APC",
+      "Pressure",
+      "Control",
+      "Unstable"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-APC-0005",
+    "vendorAlarmCode": "",
+    "nameEn": "Throttle Valve Home Failure",
+    "nameCn": "节流阀回零失败",
+    "module": "APC",
+    "subsystem": "APC Valve",
+    "severity": "Major",
+    "alarmType": "Equipment",
+    "description": "APC/Throttle Valve初始化时没有建立可靠的Home参考位置。Home失败后阀位坐标、软限位和压力控制方向均不可信，因此设备会禁止闭环控制。现场排查应把Pressure、APC Command/Position、总Gas Flow和Foreline条件一起比较，判断控制器是在补偿外部扰动，还是阀门/反馈本身造成异常。",
+    "triggerCondition": "Home命令后Home Sensor未在允许时间/行程触发，或Home与编码器/Limit反馈不一致。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "Pressure Control和Pump Down无法可靠执行。",
+      "阀门实际开度不确定，Gas/RF与Process被禁止。",
+      "反复Home可能加重电机或机械机构负担。",
+      "必须确认腔体Pressure和阀门两侧条件后再处置。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "Home Sensor/编码器反馈异常",
+        "description": "传感器、接线或I/O故障会让机构到位但控制器无法确认。",
+        "frequency": "High",
+        "component": "APC Position Sensor",
+        "check": "比较Home、Limit、Encoder和运动轨迹，确认信号是否固定、跳变或矛盾。"
+      },
+      {
+        "priority": 2,
+        "title": "Motor Drive未Ready或存在故障",
+        "description": "驱动保护、供电或通信异常会使阀门不运动。",
+        "frequency": "Medium",
+        "component": "APC Actuator",
+        "check": "检查Drive Ready、Motor Alarm、Command和负载/电流趋势。"
+      },
+      {
+        "priority": 3,
+        "title": "阀体沉积、卡滞或行程受阻",
+        "description": "过程副产物和机械磨损可能阻止到达Home。",
+        "frequency": "Low",
+        "component": "APC Valve",
+        "check": "停止重复Home，由授权人员在安全Pressure和LOTO条件下按维护SOP检查。"
+      },
+      {
+        "priority": 4,
+        "title": "初始化顺序或控制器通信异常",
+        "description": "上电自检未完成、模式错误或通信中断会导致Home命令失败。",
+        "frequency": "Low",
+        "component": "APC Controller",
+        "check": "核对上电日志、Auto/Remote模式、Interlock和正常初始化时序。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在设备上电、PM后或APC重新初始化阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Chamber Pressure、APC Position、Pressure Setpoint放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Throttle Valve Home Failure报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：Home Sensor/编码器反馈异常",
+        "action": "比较Home、Limit、Encoder和运动轨迹，确认信号是否固定、跳变或矛盾。 检查Drive Ready、Motor Alarm、Command和负载/电流趋势。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "APC Position Sensor与APC Actuator状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "APC Position Sensor或APC Actuator出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "停止重复Home，由授权人员在安全Pressure和LOTO条件下按维护SOP检查。 核对上电日志、Auto/Remote模式、Interlock和正常初始化时序。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "APC Valve、APC Controller及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：多次Home在正常时间和行程内完成，Position重复性/Limit一致，完整Pressure Ramp平滑稳定",
+        "normalResult": "多次Home在正常时间和行程内完成，Position重复性/Limit一致，完整Pressure Ramp平滑稳定，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "确认腔体与泵路处于安全状态后按SOP重试一次Home；再次失败停止动作并联系高级EE/Vendor。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认多次Home在正常时间和行程内完成，Position重复性/Limit一致，完整Pressure Ramp平滑稳定。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Chamber Pressure",
+        "description": "腔体压力的实时反馈。排查时重点观察抽气斜率、稳定段波动、设定值偏差以及反馈是否出现不合理跳变。"
+      },
+      {
+        "name": "APC Position",
+        "description": "APC/Throttle Valve实际位置反馈。应与位置命令、压力误差和控制方向一起判断。"
+      },
+      {
+        "name": "Pressure Setpoint",
+        "description": "Recipe要求的腔体压力目标值。诊断时需确认当前Step、气体流量和泵路配置与该目标相匹配。"
+      }
+    ],
+    "components": [
+      "APC Valve",
+      "APC Controller",
+      "Pressure Gauge",
+      "APC Position Sensor",
+      "APC Actuator"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-APC-0001",
+      "ETCH-APC-0002",
+      "ETCH-APC-0003",
+      "ETCH-APC-0004"
+    ],
+    "tags": [
+      "APC",
+      "Throttle",
+      "Valve",
+      "Home"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  }
+]

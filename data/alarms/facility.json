@@ -1,0 +1,437 @@
+[
+  {
+    "id": "ETCH-FAC-0001",
+    "vendorAlarmCode": "",
+    "nameEn": "Cooling Water Flow Low",
+    "nameCn": "冷却水流量低",
+    "module": "Facility",
+    "subsystem": "Cooling Loop",
+    "severity": "Critical",
+    "alarmType": "Safety",
+    "description": "设备冷却水回路流量低于允许范围，可能影响RF、ESC、Chamber、泵或电源等多个热负载。该报警应先判断是单一支路问题还是厂务总供给问题。现场排查应先判断影响范围是单机支路、设备总入口还是厂务区域级事件，并检查多个模块是否在同一时间失去供给。",
+    "triggerCondition": "Cooling Water Flow低于模块或设备总回路的低限，并持续达到报警时间，或Flow Switch失去许可。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Equipment stops or process aborts",
+    "processAbort": true,
+    "waferRisk": "High",
+    "safetyRisk": "High",
+    "symptoms": [
+      "受影响模块温度上升并可能触发RF/ESC/Chiller/Over Temperature保护。",
+      "Process会中止，避免高功率部件在冷却不足时继续运行。",
+      "若多支路共因，多个看似无关的Alarm会同时出现。",
+      "未经确认流量恢复不得重新开启RF、Heater或高热负载。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "厂务供水压力/流量下降",
+        "description": "共用设施、阀门或其他设备负载会造成多台设备/多支路同时低流量。",
+        "frequency": "High",
+        "component": "Facility Cooling Water",
+        "check": "查看入口压力、总流量和同区域设备状态，联系厂务确认供给趋势。"
+      },
+      {
+        "priority": 2,
+        "title": "设备支路阀门未全开或过滤器受限",
+        "description": "维护后阀位、Strainer/Filter污染会造成局部压降。",
+        "frequency": "Medium",
+        "component": "Cooling Water Branch",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：比较供回压力、支路Flow和维护记录，由授权人员按SOP检查阀/过滤器。"
+      },
+      {
+        "priority": 3,
+        "title": "换热回路堵塞、气塞或软管问题",
+        "description": "沉积、气泡、弯折或内部导通受限会使单模块流量下降。",
+        "frequency": "Low",
+        "component": "Cooling Circuit",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：比较受影响模块与其他支路、供回温差和Pressure Drop，按LOTO处理回路。"
+      },
+      {
+        "priority": 4,
+        "title": "Flow Sensor/Switch或信号链异常",
+        "description": "传感器污染、方向、零点或I/O故障可能产生假低流量。",
+        "frequency": "Low",
+        "component": "Flow Sensor",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：用温度响应、Pressure Drop和独立流量证据交叉验证，传感器未验证前按真实低流量处理。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在设备初始化或任何RF、ESC、Heater、Pump运行期间的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Medium"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Cooling Water Flow、Supply Pressure、Return Temperature放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Cooling Water Flow Low报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：厂务供水压力/流量下降",
+        "action": "查看入口压力、总流量和同区域设备状态，联系厂务确认供给趋势。 比较供回压力、支路Flow和维护记录，由授权人员按SOP检查阀/过滤器。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Facility Cooling Water与Cooling Water Branch状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Facility Cooling Water或Cooling Water Branch出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "比较受影响模块与其他支路、供回温差和Pressure Drop，按LOTO处理回路。 用温度响应、Pressure Drop和独立流量证据交叉验证，传感器未验证前按真实低流量处理。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Cooling Circuit、Flow Sensor及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：所有冷却支路在最大批准热负载下Flow/Pressure稳定，供回温差合理，相关模块温度与Qualification正常",
+        "normalResult": "所有冷却支路在最大批准热负载下Flow/Pressure稳定，供回温差合理，相关模块温度与Qualification正常，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "High"
+      }
+    ],
+    "recoverySuggestions": [
+      "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+      "不要绕过Interlock、屏蔽探测器、强制执行机构动作，或在未确认能量与危险介质状态时开腔。",
+      "记录Alarm时间、Wafer位置、Recipe Step、关键参数和现场可见状态，等待厂内授权响应人员接管。",
+      "停止受影响热源，由厂务/授权人员恢复流量并观察温度稳定；禁止强制Flow Switch许可。",
+      "只有在风险源解除、联锁链验证正常并完成厂内规定的所有冷却支路在最大批准热负载下Flow/Pressure稳定，供回温差合理，相关模块温度与Qualification正常后，才可评估恢复生产。"
+    ],
+    "parameters": [
+      {
+        "name": "Cooling Water Flow",
+        "description": "冷却水回路流量反馈。低流量可能同时影响RF、ESC、腔体壁和泵等多个模块。"
+      },
+      {
+        "name": "Supply Pressure",
+        "description": "模块上游供给压力。应比较静态与最大负载时的值，以及多个共享该供给的模块是否同时异常。"
+      },
+      {
+        "name": "Return Temperature",
+        "description": "冷却液回流温度。与Supply Temperature的差值可反映实际热负载和换热是否有效。"
+      }
+    ],
+    "components": [
+      "Cooling Loop",
+      "Flow Sensor",
+      "Facility Interface",
+      "Facility Cooling Water",
+      "Cooling Water Branch",
+      "Cooling Circuit"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-RF-0004",
+      "ETCH-MATCH-0001",
+      "ETCH-PLASMA-0001"
+    ],
+    "tags": [
+      "Facility",
+      "Cooling",
+      "Water",
+      "Flow"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-FAC-0002",
+    "vendorAlarmCode": "",
+    "nameEn": "CDA Pressure Low",
+    "nameCn": "CDA压力过低",
+    "module": "Facility",
+    "subsystem": "Facility Interface",
+    "severity": "Major",
+    "alarmType": "Facility",
+    "description": "洁净干燥空气（CDA）压力低于设备气动系统要求。CDA常驱动真空阀、Gas Valve、门锁和执行机构，因此一个厂务报警可能表现为多个阀门Timeout或Interlock。现场排查应先判断影响范围是单机支路、设备总入口还是厂务区域级事件，并检查多个模块是否在同一时间失去供给。",
+    "triggerCondition": "设备入口CDA Pressure低于低限并持续达到报警时间，或气动许可压力开关断开。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "气动阀门可能动作慢、不到位或停在Fail-safe位置。",
+      "Gas、Vacuum、Load Lock和Robot相关序列可能同时停止。",
+      "若安全阀/门锁依赖CDA，设备保持联锁状态。",
+      "不得通过强制阀位反馈继续运行。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "厂务CDA供压下降或共用负载突增",
+        "description": "区域供给、压缩机或其他设备动作会造成系统性压力下降。",
+        "frequency": "High",
+        "component": "Facility CDA",
+        "check": "查看设备入口与厂务趋势、同区域设备状态并联系厂务。"
+      },
+      {
+        "priority": 2,
+        "title": "设备入口调压器/主阀异常",
+        "description": "Regulator设定、主阀未全开或内部故障会造成整机低压。",
+        "frequency": "Medium",
+        "component": "CDA Regulator",
+        "check": "比较上游/下游Pressure和多个气动回路，由授权人员检查。"
+      },
+      {
+        "priority": 3,
+        "title": "设备CDA管路泄漏或大量用气",
+        "description": "接头、软管、Solenoid或某执行器泄漏会让压力在动作时显著下降。",
+        "frequency": "Low",
+        "component": "Pneumatic Circuit",
+        "check": "观察静态/动态Pressure及异常声响/阀动作，不在运行中拆接气路。"
+      },
+      {
+        "priority": 4,
+        "title": "CDA压力传感器/开关异常",
+        "description": "Sensor零点、接线或I/O问题可能产生假低压。",
+        "frequency": "Low",
+        "component": "CDA Pressure Sensor",
+        "check": "与机械压力表、阀动作能力和其他设备反馈交叉验证。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在设备初始化或气动阀、门锁和执行机构动作阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Facility Supply Status、Pressure or Flow、Module Ready放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的CDA Pressure Low报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：厂务CDA供压下降或共用负载突增",
+        "action": "查看设备入口与厂务趋势、同区域设备状态并联系厂务。 比较上游/下游Pressure和多个气动回路，由授权人员检查。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Facility CDA与CDA Regulator状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Facility CDA或CDA Regulator出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "观察静态/动态Pressure及异常声响/阀动作，不在运行中拆接气路。 与机械压力表、阀动作能力和其他设备反馈交叉验证。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Pneumatic Circuit、CDA Pressure Sensor及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：CDA在最大并发气动负载下保持稳定，所有阀门/门锁动作时间恢复基线且无泄漏迹象",
+        "normalResult": "CDA在最大并发气动负载下保持稳定，所有阀门/门锁动作时间恢复基线且无泄漏迹象，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "保持Gas/RF/运动停止，由厂务或授权人员恢复CDA；压力稳定后按顺序验证关键阀门和Interlock。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认CDA在最大并发气动负载下保持稳定，所有阀门/门锁动作时间恢复基线且无泄漏迹象。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Facility Supply Status",
+        "description": "厂务介质的总Ready或许可状态。多个模块同时异常时，应先检查该信号背后的供压、流量和厂务报警。"
+      },
+      {
+        "name": "Pressure or Flow",
+        "description": "报警相关回路的压力或流量反馈。应检查命令变化后的响应、稳定性以及与上游供给/下游负载的关系。"
+      },
+      {
+        "name": "Module Ready",
+        "description": "模块完成自检、供给和Interlock检查后的就绪状态。未Ready时应读取模块首发原因而不是反复复位。"
+      }
+    ],
+    "components": [
+      "Facility Interface",
+      "Supply Line",
+      "Facility Sensor",
+      "Facility CDA",
+      "CDA Regulator",
+      "Pneumatic Circuit",
+      "CDA Pressure Sensor"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-FAC-0001",
+      "ETCH-FAC-0003"
+    ],
+    "tags": [
+      "Facility",
+      "CDA",
+      "Pressure",
+      "Low"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-FAC-0003",
+    "vendorAlarmCode": "",
+    "nameEn": "Exhaust Flow Low",
+    "nameCn": "排风流量过低",
+    "module": "Facility",
+    "subsystem": "Facility Interface",
+    "severity": "Critical",
+    "alarmType": "Safety",
+    "description": "设备或Gas Box排风量/压差低于安全要求。排风用于控制可能的有害、腐蚀性或可燃气体，低排风属于安全边界，不应被当作普通厂务小故障。现场排查应先判断影响范围是单机支路、设备总入口还是厂务区域级事件，并检查多个模块是否在同一时间失去供给。",
+    "triggerCondition": "Exhaust Flow/Pressure Switch低于许可、排风监控通信丢失，或Safety PLC收到有效Exhaust Failure。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Equipment stops or process aborts",
+    "processAbort": true,
+    "waferRisk": "High",
+    "safetyRisk": "High",
+    "symptoms": [
+      "Gas供给和Process应自动禁止或关闭。",
+      "Gas Box/设备内部可能无法保持设计负压，存在气体积聚风险。",
+      "可能触发区域EHS响应并影响多台设备。",
+      "禁止屏蔽Exhaust Interlock或在排风不足时打开气体系统。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "厂务排风系统能力下降或停机",
+        "description": "Fan、Damper或区域排风异常会影响多台设备。",
+        "frequency": "High",
+        "component": "Facility Exhaust",
+        "check": "停止相关操作并联系厂务/EHS，检查同区域设备与排风系统状态。"
+      },
+      {
+        "priority": 2,
+        "title": "设备支路Damper/管路受限",
+        "description": "Damper位置、管路沉积或维护后连接异常会造成局部低排风。",
+        "frequency": "Medium",
+        "component": "Exhaust Duct",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：由授权人员按EHS/LOTO检查支路，不在可能含残余工艺物时拆卸。"
+      },
+      {
+        "priority": 3,
+        "title": "Gas Box门/密封或气流路径异常",
+        "description": "门状态、过滤/进气路径可能改变设计压差。",
+        "frequency": "Low",
+        "component": "Gas Box",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：保持Gas关闭，核对门联锁和可见状态，由Gas/EHS授权人员处理。"
+      },
+      {
+        "priority": 4,
+        "title": "Flow/Pressure Switch或采样管异常",
+        "description": "传感器、取压管堵塞或I/O故障可产生假低排风，但验证前按真实故障处理。",
+        "frequency": "Low",
+        "component": "Exhaust Sensor",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：由厂务/EHS使用批准方法独立验证实际排风和传感器健康。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在设备待机、供气、Process、Purge或维护准备阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Medium"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Facility Supply Status、Pressure or Flow、Module Ready放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Exhaust Flow Low报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：厂务排风系统能力下降或停机",
+        "action": "停止相关操作并联系厂务/EHS，检查同区域设备与排风系统状态。 由授权人员按EHS/LOTO检查支路，不在可能含残余工艺物时拆卸。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Facility Exhaust与Exhaust Duct状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Facility Exhaust或Exhaust Duct出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "保持Gas关闭，核对门联锁和可见状态，由Gas/EHS授权人员处理。 由厂务/EHS使用批准方法独立验证实际排风和传感器健康。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Gas Box、Exhaust Sensor及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：厂务/EHS确认排风量与压差稳定，支路和Sensor测试合格，Safety PLC联锁验证通过",
+        "normalResult": "厂务/EHS确认排风量与压差稳定，支路和Sensor测试合格，Safety PLC联锁验证通过，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "High"
+      }
+    ],
+    "recoverySuggestions": [
+      "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+      "不要绕过Interlock、屏蔽探测器、强制执行机构动作，或在未确认能量与危险介质状态时开腔。",
+      "记录Alarm时间、Wafer位置、Recipe Step、关键参数和现场可见状态，等待厂内授权响应人员接管。",
+      "保持Gas关闭并等待厂务/EHS接管；排风与联锁完成批准验证后才可评估恢复。",
+      "只有在风险源解除、联锁链验证正常并完成厂内规定的厂务/EHS确认排风量与压差稳定，支路和Sensor测试合格，Safety PLC联锁验证通过后，才可评估恢复生产。"
+    ],
+    "parameters": [
+      {
+        "name": "Facility Supply Status",
+        "description": "厂务介质的总Ready或许可状态。多个模块同时异常时，应先检查该信号背后的供压、流量和厂务报警。"
+      },
+      {
+        "name": "Pressure or Flow",
+        "description": "报警相关回路的压力或流量反馈。应检查命令变化后的响应、稳定性以及与上游供给/下游负载的关系。"
+      },
+      {
+        "name": "Module Ready",
+        "description": "模块完成自检、供给和Interlock检查后的就绪状态。未Ready时应读取模块首发原因而不是反复复位。"
+      }
+    ],
+    "components": [
+      "Facility Interface",
+      "Supply Line",
+      "Facility Sensor",
+      "Facility Exhaust",
+      "Exhaust Duct",
+      "Gas Box",
+      "Exhaust Sensor"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-FAC-0001",
+      "ETCH-FAC-0002"
+    ],
+    "tags": [
+      "Facility",
+      "Exhaust",
+      "Flow",
+      "Low"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  }
+]

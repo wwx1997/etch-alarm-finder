@@ -1,0 +1,114 @@
+[
+  {
+    "slug": "vacuum",
+    "name": "Vacuum System",
+    "nameCn": "真空系统",
+    "icon": "Gauge",
+    "count": 8
+  },
+  {
+    "slug": "gas",
+    "name": "Gas Delivery",
+    "nameCn": "气体输送",
+    "icon": "Gauge",
+    "count": 8
+  },
+  {
+    "slug": "rf",
+    "name": "RF System",
+    "nameCn": "射频系统",
+    "icon": "Radio",
+    "count": 6
+  },
+  {
+    "slug": "matching-network",
+    "name": "Matching Network",
+    "nameCn": "匹配网络",
+    "icon": "SlidersHorizontal",
+    "count": 5
+  },
+  {
+    "slug": "plasma",
+    "name": "Plasma",
+    "nameCn": "等离子系统",
+    "icon": "Sparkles",
+    "count": 6
+  },
+  {
+    "slug": "esc",
+    "name": "ESC",
+    "nameCn": "静电卡盘",
+    "icon": "Disc3",
+    "count": 7
+  },
+  {
+    "slug": "backside-helium",
+    "name": "Backside Helium",
+    "nameCn": "背氦系统",
+    "icon": "Wind",
+    "count": 5
+  },
+  {
+    "slug": "apc",
+    "name": "APC",
+    "nameCn": "压力控制",
+    "icon": "Workflow",
+    "count": 5
+  },
+  {
+    "slug": "temperature",
+    "name": "Temperature",
+    "nameCn": "温控系统",
+    "icon": "Thermometer",
+    "count": 6
+  },
+  {
+    "slug": "robot",
+    "name": "Robot",
+    "nameCn": "机械手系统",
+    "icon": "Bot",
+    "count": 7
+  },
+  {
+    "slug": "wafer-handling",
+    "name": "Wafer Handling",
+    "nameCn": "晶圆传输",
+    "icon": "Layers3",
+    "count": 5
+  },
+  {
+    "slug": "load-lock",
+    "name": "Load Lock",
+    "nameCn": "过渡腔系统",
+    "icon": "DoorOpen",
+    "count": 4
+  },
+  {
+    "slug": "facility",
+    "name": "Facility",
+    "nameCn": "厂务系统",
+    "icon": "Factory",
+    "count": 3
+  },
+  {
+    "slug": "safety",
+    "name": "Safety",
+    "nameCn": "安全系统",
+    "icon": "ShieldAlert",
+    "count": 3
+  },
+  {
+    "slug": "communication",
+    "name": "Communication",
+    "nameCn": "通信系统",
+    "icon": "Network",
+    "count": 1
+  },
+  {
+    "slug": "process",
+    "name": "Process",
+    "nameCn": "工艺相关",
+    "icon": "FlaskConical",
+    "count": 1
+  }
+]

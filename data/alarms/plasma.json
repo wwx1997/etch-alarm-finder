@@ -1,0 +1,881 @@
+[
+  {
+    "id": "ETCH-PLASMA-0001",
+    "vendorAlarmCode": "",
+    "nameEn": "Plasma Ignition Failure",
+    "nameCn": "等离子体点火失败",
+    "module": "Plasma",
+    "subsystem": "RF System",
+    "severity": "Major",
+    "alarmType": "Process",
+    "description": "设备执行点火序列后，没有在规定时间内检测到稳定等离子体。点火需要气体、压力、RF功率、匹配和腔体状态共同满足，不能只把故障归因于RF发生器。现场排查应对齐点火/熄灭时刻的Gas、Pressure、RF、Match和OES/Plasma Signal，先找出第一个偏离正常顺序的条件。",
+    "triggerCondition": "Gas/Pressure已进入点火步骤且RF点火命令发出，但Plasma Signal或OES未达到并保持设备认可的存在条件。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": true,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "主工艺无法开始，Recipe通常Abort。",
+      "Wafer可能经历气体、压力和短时RF暴露但未完成目标刻蚀。",
+      "反复点火会增加Arc、高反射或腔体污染风险。",
+      "若所有Recipe均失败，应优先检查公共硬件和腔体条件。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "点火压力或气体条件不正确",
+        "description": "Gas Flow未稳定、Pressure偏离或Gas Ratio错误会使击穿条件不满足。",
+        "frequency": "High",
+        "component": "Gas and Pressure Control",
+        "check": "检查点火前Gas Actual、Pressure、APC位置和稳定时间，确认条件先于RF就绪。"
+      },
+      {
+        "priority": 2,
+        "title": "RF/Match没有建立有效功率",
+        "description": "Generator未Ready、Forward Power低、Reflected Power高或Match未完成会造成能量耦合不足。",
+        "frequency": "Medium",
+        "component": "RF Delivery System",
+        "check": "对齐RF Setpoint/Actual、Match Status、Tune/Load和Reflected Power，找出最先失败环节。"
+      },
+      {
+        "priority": 3,
+        "title": "腔体状态或点火表面条件异常",
+        "description": "PM后未Season、过度聚合物、污染或长时间Idle会改变点火窗口。",
+        "frequency": "Low",
+        "component": "Process Chamber",
+        "check": "核对PM/Seasoning、上次Clean、Idle时间和是否仅特定腔体/Recipe发生。"
+      },
+      {
+        "priority": 4,
+        "title": "Plasma检测链失效",
+        "description": "等离子可能已建立，但OES视窗污染、传感器或判定信号异常使设备判为失败。",
+        "frequency": "Low",
+        "component": "Plasma Detector",
+        "check": "用RF/Pressure响应、可用的独立Plasma信号和OES原始值交叉验证，不绕过检测器。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在Recipe点火、Re-ignition或Chamber Clean点火阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把RF Power、Chamber Pressure、Gas Flow、Plasma Signal放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Plasma Ignition Failure报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：点火压力或气体条件不正确",
+        "action": "检查点火前Gas Actual、Pressure、APC位置和稳定时间，确认条件先于RF就绪。 对齐RF Setpoint/Actual、Match Status、Tune/Load和Reflected Power，找出最先失败环节。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Gas and Pressure Control与RF Delivery System状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Gas and Pressure Control或RF Delivery System出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "核对PM/Seasoning、上次Clean、Idle时间和是否仅特定腔体/Recipe发生。 用RF/Pressure响应、可用的独立Plasma信号和OES原始值交叉验证，不绕过检测器。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Process Chamber、Plasma Detector及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：在批准Recipe中Ignition Time稳定，Plasma/OES与RF/Match/Pressure逻辑一致，连续Dummy或Qualification点火成功",
+        "normalResult": "在批准Recipe中Ignition Time稳定，Plasma/OES与RF/Match/Pressure逻辑一致，连续Dummy或Qualification点火成功，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "保存失败点火的Gas、Pressure、RF、Match和Plasma Signal；确认基础条件后按SOP受控重试一次，连续失败时停止点火并升级。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认在批准Recipe中Ignition Time稳定，Plasma/OES与RF/Match/Pressure逻辑一致，连续Dummy或Qualification点火成功。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "RF Power",
+        "description": "当前RF通道的功率反馈。必须区分Setpoint、Forward、Delivered和Reflected等不同定义并与Plasma状态对齐。"
+      },
+      {
+        "name": "Chamber Pressure",
+        "description": "腔体压力的实时反馈。排查时重点观察抽气斜率、稳定段波动、设定值偏差以及反馈是否出现不合理跳变。"
+      },
+      {
+        "name": "Gas Flow",
+        "description": "相关气路的实际流量或汇总流量。应与Setpoint、阀输出、供压和Chamber Pressure同步比较。"
+      },
+      {
+        "name": "Plasma Signal",
+        "description": "设备用于判定等离子体存在的综合或单一反馈，可能来自光学、RF或其他传感方式，具体定义以设备为准。"
+      }
+    ],
+    "components": [
+      "RF System",
+      "Matching Network",
+      "Plasma Sensor",
+      "Gas and Pressure Control",
+      "RF Delivery System",
+      "Process Chamber",
+      "Plasma Detector"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-RF-0004",
+      "ETCH-MATCH-0001",
+      "ETCH-PLASMA-0002"
+    ],
+    "tags": [
+      "Plasma",
+      "Plasma",
+      "Ignition",
+      "Failure"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-PLASMA-0002",
+    "vendorAlarmCode": "",
+    "nameEn": "Plasma Lost",
+    "nameCn": "等离子体丢失",
+    "module": "Plasma",
+    "subsystem": "RF Generator",
+    "severity": "Critical",
+    "alarmType": "Process",
+    "description": "等离子体已经被确认建立，但在当前工艺步骤中意外消失。它通常是上游RF、气体、压力或匹配异常的后果，也可能是Plasma检测信号中断。现场排查应对齐点火/熄灭时刻的Gas、Pressure、RF、Match和OES/Plasma Signal，先找出第一个偏离正常顺序的条件。",
+    "triggerCondition": "Plasma Present从True转为False并持续达到报警时间，同时Recipe仍要求维持Plasma。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Equipment stops or process aborts",
+    "processAbort": true,
+    "waferRisk": "High",
+    "safetyRisk": "High",
+    "symptoms": [
+      "刻蚀反应立即中断，Wafer可能形成不完整Etch或界面异常。",
+      "RF输出通常被关闭，Process Abort。",
+      "Endpoint和Step时间失去有效意义。",
+      "复发可能提示间歇性硬件或工艺稳定性问题。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "RF输出或发生器Ready丢失",
+        "description": "Forward Power跌落、通信或保护会直接熄灭Plasma。",
+        "frequency": "High",
+        "component": "RF Generator",
+        "check": "对齐Plasma Lost时间与RF Forward/Reflected、Ready和Generator Alarm，寻找首发事件。"
+      },
+      {
+        "priority": 2,
+        "title": "Pressure/Gas出现突变",
+        "description": "MFC偏差、Valve动作或APC振荡会让Plasma离开稳定窗口。",
+        "frequency": "Medium",
+        "component": "Gas and Pressure Control",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：检查Gas Actual、Pressure和APC位置在熄灭前是否先跳变或漂移。"
+      },
+      {
+        "priority": 3,
+        "title": "Match失配或Arc保护",
+        "description": "阻抗突变、Match极限或Arc事件会使RF保护关闭。",
+        "frequency": "Low",
+        "component": "Matching Network",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：查看Reflected Power、Tune/Load、Match Status和Arc Count的时间关系。"
+      },
+      {
+        "priority": 4,
+        "title": "Plasma检测信号中断",
+        "description": "OES探测器、视窗、线缆或阈值问题可能造成假Plasma Lost。",
+        "frequency": "Low",
+        "component": "Plasma Detector",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：用RF功率、Pressure响应和独立检测信号交叉确认Plasma是否真实熄灭。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在Main Etch、Over Etch、Clean或任何持续Plasma步骤的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Medium"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Plasma Signal、RF Power、Chamber Pressure放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Plasma Lost报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：RF输出或发生器Ready丢失",
+        "action": "对齐Plasma Lost时间与RF Forward/Reflected、Ready和Generator Alarm，寻找首发事件。 检查Gas Actual、Pressure和APC位置在熄灭前是否先跳变或漂移。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "RF Generator与Gas and Pressure Control状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "RF Generator或Gas and Pressure Control出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "查看Reflected Power、Tune/Load、Match Status和Arc Count的时间关系。 用RF功率、Pressure响应和独立检测信号交叉确认Plasma是否真实熄灭。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Matching Network、Plasma Detector及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：Plasma在最长批准Step内持续稳定，RF/Match、Gas/Pressure和检测信号无瞬断，Qualification结果正常",
+        "normalResult": "Plasma在最长批准Step内持续稳定，RF/Match、Gas/Pressure和检测信号无瞬断，Qualification结果正常，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "High"
+      }
+    ],
+    "recoverySuggestions": [
+      "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+      "不要绕过Interlock、屏蔽探测器、强制执行机构动作，或在未确认能量与危险介质状态时开腔。",
+      "记录Alarm时间、Wafer位置、Recipe Step、关键参数和现场可见状态，等待厂内授权响应人员接管。",
+      "不要仅重启当前Step；先确定RF、Gas、Pressure、Match或检测链中谁先异常，再按SOP验证。当前Wafer通常需要Disposition。",
+      "只有在风险源解除、联锁链验证正常并完成厂内规定的Plasma在最长批准Step内持续稳定，RF/Match、Gas/Pressure和检测信号无瞬断，Qualification结果正常后，才可评估恢复生产。"
+    ],
+    "parameters": [
+      {
+        "name": "Plasma Signal",
+        "description": "设备用于判定等离子体存在的综合或单一反馈，可能来自光学、RF或其他传感方式，具体定义以设备为准。"
+      },
+      {
+        "name": "RF Power",
+        "description": "当前RF通道的功率反馈。必须区分Setpoint、Forward、Delivered和Reflected等不同定义并与Plasma状态对齐。"
+      },
+      {
+        "name": "Chamber Pressure",
+        "description": "腔体压力的实时反馈。排查时重点观察抽气斜率、稳定段波动、设定值偏差以及反馈是否出现不合理跳变。"
+      }
+    ],
+    "components": [
+      "RF Generator",
+      "MFC",
+      "Plasma Sensor",
+      "Gas and Pressure Control",
+      "Matching Network",
+      "Plasma Detector"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-RF-0004",
+      "ETCH-MATCH-0001",
+      "ETCH-PLASMA-0001"
+    ],
+    "tags": [
+      "Plasma",
+      "Plasma",
+      "Lost"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-PLASMA-0003",
+    "vendorAlarmCode": "",
+    "nameEn": "Plasma Unstable",
+    "nameCn": "等离子体不稳定",
+    "module": "Plasma",
+    "subsystem": "Plasma Sensor",
+    "severity": "Major",
+    "alarmType": "Process",
+    "description": "等离子体仍存在，但Plasma Signal、OES、RF或相关反馈显示持续波动，超出正常工艺稳定范围。该报警反映的是动态不稳定，常与压力、气体、匹配和腔体状态耦合。现场排查应对齐点火/熄灭时刻的Gas、Pressure、RF、Match和OES/Plasma Signal，先找出第一个偏离正常顺序的条件。",
+    "triggerCondition": "Plasma强度或稳定性指标在规定时间窗内波动超过限制，或多次接近熄灭判定。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": true,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "Etch Rate、Uniformity、Profile和侧壁状态可能随时间波动。",
+      "Endpoint信号噪声增加，可能提前或延迟判定。",
+      "RF Match与APC可能反复追踪，出现连锁报警。",
+      "若不稳定持续，设备可能主动Abort当前Wafer。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "Pressure或Gas Flow控制波动",
+        "description": "反应物密度和碰撞条件的变化会直接调制Plasma。",
+        "frequency": "High",
+        "component": "Gas and Pressure Control",
+        "check": "将Plasma Signal与Pressure、Gas Actual和APC Position叠加，识别同频或先行波动。"
+      },
+      {
+        "priority": 2,
+        "title": "RF/Match输出不稳定",
+        "description": "Forward/Reflected Power、Tune/Load振荡会造成能量耦合变化。",
+        "frequency": "Medium",
+        "component": "RF Delivery System",
+        "check": "检查RF波形、Match位置和Arc事件，确认功率侧是否先于Plasma变化。"
+      },
+      {
+        "priority": 3,
+        "title": "腔体状态或表面条件不均匀",
+        "description": "沉积、污染、Clean不足或Seasoning变化会造成Plasma模式跳变。",
+        "frequency": "Low",
+        "component": "Process Chamber",
+        "check": "比较PM周期、Clean/Season历史、不同Recipe和相邻腔体表现。"
+      },
+      {
+        "priority": 4,
+        "title": "OES/Plasma检测噪声",
+        "description": "视窗污染、光路、探测器或信号接地异常可能制造假波动。",
+        "frequency": "Low",
+        "component": "Plasma Detector",
+        "check": "用多个波段/独立信号和RF/Pressure响应交叉判断，避免只凭OES单通道。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在Plasma建立后的稳态Main Etch、Endpoint或Clean阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Plasma Signal、RF Power、Chamber Pressure放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Plasma Unstable报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：Pressure或Gas Flow控制波动",
+        "action": "将Plasma Signal与Pressure、Gas Actual和APC Position叠加，识别同频或先行波动。 检查RF波形、Match位置和Arc事件，确认功率侧是否先于Plasma变化。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Gas and Pressure Control与RF Delivery System状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Gas and Pressure Control或RF Delivery System出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "比较PM周期、Clean/Season历史、不同Recipe和相邻腔体表现。 用多个波段/独立信号和RF/Pressure响应交叉判断，避免只凭OES单通道。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Process Chamber、Plasma Detector及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：Plasma/OES波动恢复到同Recipe历史带内，RF/Match、Pressure和Gas趋势平稳，连续Qualification重复性合格",
+        "normalResult": "Plasma/OES波动恢复到同Recipe历史带内，RF/Match、Pressure和Gas趋势平稳，连续Qualification重复性合格，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "先处理最先波动的控制量；不要通过放宽Plasma稳定阈值恢复Production。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认Plasma/OES波动恢复到同Recipe历史带内，RF/Match、Pressure和Gas趋势平稳，连续Qualification重复性合格。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Plasma Signal",
+        "description": "设备用于判定等离子体存在的综合或单一反馈，可能来自光学、RF或其他传感方式，具体定义以设备为准。"
+      },
+      {
+        "name": "RF Power",
+        "description": "当前RF通道的功率反馈。必须区分Setpoint、Forward、Delivered和Reflected等不同定义并与Plasma状态对齐。"
+      },
+      {
+        "name": "Chamber Pressure",
+        "description": "腔体压力的实时反馈。排查时重点观察抽气斜率、稳定段波动、设定值偏差以及反馈是否出现不合理跳变。"
+      }
+    ],
+    "components": [
+      "Plasma Sensor",
+      "RF System",
+      "Process Chamber",
+      "Gas and Pressure Control",
+      "RF Delivery System",
+      "Plasma Detector"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-PLASMA-0001",
+      "ETCH-PLASMA-0002",
+      "ETCH-PLASMA-0004",
+      "ETCH-PLASMA-0005"
+    ],
+    "tags": [
+      "Plasma",
+      "Plasma",
+      "Unstable"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-PLASMA-0004",
+    "vendorAlarmCode": "",
+    "nameEn": "Plasma Extinguished",
+    "nameCn": "等离子体熄灭",
+    "module": "Plasma",
+    "subsystem": "Plasma Sensor",
+    "severity": "Critical",
+    "alarmType": "Process",
+    "description": "等离子体在Recipe仍要求维持时完全熄灭，通常是一种明确的中断事件。与Plasma Lost含义接近，本条可用于设备把“光学/放电消失”作为独立报警的场景。现场排查应对齐点火/熄灭时刻的Gas、Pressure、RF、Match和OES/Plasma Signal，先找出第一个偏离正常顺序的条件。",
+    "triggerCondition": "Plasma检测值下降到熄灭判定以下，且未在允许的短暂恢复窗口内重新建立。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Equipment stops or process aborts",
+    "processAbort": true,
+    "waferRisk": "High",
+    "safetyRisk": "High",
+    "symptoms": [
+      "当前Etch Step终止，Wafer形成部分处理状态。",
+      "RF可能保护关断或仍有短时命令，需要确认实际输出状态。",
+      "Gas和Pressure可能继续按Recipe保持一段时间，改变Wafer表面条件。",
+      "重复自动Re-ignition可能增加Arc或非均匀处理风险。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "RF发生器保护或功率骤降",
+        "description": "内部保护、冷却或供电事件会让能量输入突然消失。",
+        "frequency": "High",
+        "component": "RF Generator",
+        "check": "查看熄灭前RF Ready、Forward/Reflected和首发Generator Alarm。"
+      },
+      {
+        "priority": 2,
+        "title": "Gas Valve/MFC瞬断",
+        "description": "供气或通信短时丢失会使Plasma迅速离开维持窗口。",
+        "frequency": "Medium",
+        "component": "Gas Delivery",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：检查各路Gas Actual、Valve状态和供压是否在同一时点掉落。"
+      },
+      {
+        "priority": 3,
+        "title": "压力控制突变或泵路切换异常",
+        "description": "APC位置跳变、Gate Valve或Foreline事件会突然改变Plasma条件。",
+        "frequency": "Low",
+        "component": "Vacuum Control",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：对齐Pressure、APC/Gate Valve和Foreline趋势，确认是否有非预期切换。"
+      },
+      {
+        "priority": 4,
+        "title": "Arc、Match失配或检测链故障",
+        "description": "高反射/Arc可关断RF；也可能只是Plasma Detector信号丢失。",
+        "frequency": "Low",
+        "component": "Plasma Detection",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：同时检查Arc Count、Match、RF波形和独立Plasma证据，区分真实熄灭与检测故障。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在主工艺或Clean等持续放电阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Medium"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Plasma Signal、RF Power、Chamber Pressure放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Plasma Extinguished报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：RF发生器保护或功率骤降",
+        "action": "查看熄灭前RF Ready、Forward/Reflected和首发Generator Alarm。 检查各路Gas Actual、Valve状态和供压是否在同一时点掉落。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "RF Generator与Gas Delivery状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "RF Generator或Gas Delivery出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "对齐Pressure、APC/Gate Valve和Foreline趋势，确认是否有非预期切换。 同时检查Arc Count、Match、RF波形和独立Plasma证据，区分真实熄灭与检测故障。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Vacuum Control、Plasma Detection及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：最长工艺Step内无熄灭或Re-ignition，RF/Gas/Pressure和检测链连续，Wafer Qualification满足厂内标准",
+        "normalResult": "最长工艺Step内无熄灭或Re-ignition，RF/Gas/Pressure和检测链连续，Wafer Qualification满足厂内标准，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "High"
+      }
+    ],
+    "recoverySuggestions": [
+      "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+      "不要绕过Interlock、屏蔽探测器、强制执行机构动作，或在未确认能量与危险介质状态时开腔。",
+      "记录Alarm时间、Wafer位置、Recipe Step、关键参数和现场可见状态，等待厂内授权响应人员接管。",
+      "禁止在未确认Wafer状态时自动续跑剩余时间；保存中断时点并按工艺流程评估整片处置。",
+      "只有在风险源解除、联锁链验证正常并完成厂内规定的最长工艺Step内无熄灭或Re-ignition，RF/Gas/Pressure和检测链连续，Wafer Qualification满足厂内标准后，才可评估恢复生产。"
+    ],
+    "parameters": [
+      {
+        "name": "Plasma Signal",
+        "description": "设备用于判定等离子体存在的综合或单一反馈，可能来自光学、RF或其他传感方式，具体定义以设备为准。"
+      },
+      {
+        "name": "RF Power",
+        "description": "当前RF通道的功率反馈。必须区分Setpoint、Forward、Delivered和Reflected等不同定义并与Plasma状态对齐。"
+      },
+      {
+        "name": "Chamber Pressure",
+        "description": "腔体压力的实时反馈。排查时重点观察抽气斜率、稳定段波动、设定值偏差以及反馈是否出现不合理跳变。"
+      }
+    ],
+    "components": [
+      "Plasma Sensor",
+      "RF System",
+      "Process Chamber",
+      "RF Generator",
+      "Gas Delivery",
+      "Vacuum Control",
+      "Plasma Detection"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-PLASMA-0001",
+      "ETCH-PLASMA-0002",
+      "ETCH-PLASMA-0003",
+      "ETCH-PLASMA-0005"
+    ],
+    "tags": [
+      "Plasma",
+      "Plasma",
+      "Extinguished"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-PLASMA-0005",
+    "vendorAlarmCode": "",
+    "nameEn": "Optical Emission Low",
+    "nameCn": "光发射信号过低",
+    "module": "Plasma",
+    "subsystem": "Plasma Sensor",
+    "severity": "Minor",
+    "alarmType": "Process",
+    "description": "光学发射信号低于当前工艺步骤的允许范围。低OES可能代表Plasma密度或特定物种发射降低，也可能由视窗污染、光纤偏移或探测器老化造成，不能直接等同于Etch Rate低。现场排查应对齐点火/熄灭时刻的Gas、Pressure、RF、Match和OES/Plasma Signal，先找出第一个偏离正常顺序的条件。",
+    "triggerCondition": "选定OES波段或综合光强在Plasma存在期间低于低限并持续达到报警时间。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": true,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "若是真实Plasma变化，可能影响Etch Rate、化学组分和Endpoint。",
+      "Endpoint算法可能失去信噪比，导致Not Detected或误判。",
+      "若为光路污染，Process本身可能正常但监控能力下降。",
+      "设备可能Abort以避免在不可监控状态继续加工。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "Plasma功率或密度真实下降",
+        "description": "RF功率低、Pressure/Gas异常会降低整体发光强度。",
+        "frequency": "High",
+        "component": "Plasma",
+        "check": "比较RF、Pressure、Gas和多个OES波段，判断是否整体Plasma同时变弱。"
+      },
+      {
+        "priority": 2,
+        "title": "OES视窗或光路污染",
+        "description": "沉积覆盖视窗、光纤端面污染或位置偏移会衰减所有光信号。",
+        "frequency": "Medium",
+        "component": "OES Optical Path",
+        "check": "比较Clean/PM前后基线、Dark/Reference信号和多个Recipe的共同衰减趋势。"
+      },
+      {
+        "priority": 3,
+        "title": "特定气体或反应物浓度变化",
+        "description": "MFC偏差、Chamber Condition或Endpoint接近会改变特定波段而非总光强。",
+        "frequency": "Low",
+        "component": "Process Chemistry",
+        "check": "比较目标波段与参考波段、Gas Ratio和正常Endpoint形态，区分工艺变化与光路问题。"
+      },
+      {
+        "priority": 4,
+        "title": "探测器、增益或通信异常",
+        "description": "Spectrometer/OES控制器故障、增益配置或数据更新异常会显示假低。",
+        "frequency": "Low",
+        "component": "OES Detector",
+        "check": "检查Detector状态、Dark Count、通信和配置版本，不未经验证提高增益掩盖问题。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在Plasma稳定、Endpoint监控或Chamber Clean阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Plasma Signal、RF Power、Chamber Pressure放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Optical Emission Low报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：Plasma功率或密度真实下降",
+        "action": "比较RF、Pressure、Gas和多个OES波段，判断是否整体Plasma同时变弱。 比较Clean/PM前后基线、Dark/Reference信号和多个Recipe的共同衰减趋势。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Plasma与OES Optical Path状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Plasma或OES Optical Path出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "比较目标波段与参考波段、Gas Ratio和正常Endpoint形态，区分工艺变化与光路问题。 检查Detector状态、Dark Count、通信和配置版本，不未经验证提高增益掩盖问题。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Process Chemistry、OES Detector及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：OES目标与参考波段恢复历史基线，光路/探测器健康，RF/Gas/Pressure和Endpoint重复性通过Qualification",
+        "normalResult": "OES目标与参考波段恢复历史基线，光路/探测器健康，RF/Gas/Pressure和Endpoint重复性通过Qualification，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "先区分“全波段变暗”和“单波段变化”；按SOP清洁/校验光路或处理Plasma条件后再恢复Endpoint使用。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认OES目标与参考波段恢复历史基线，光路/探测器健康，RF/Gas/Pressure和Endpoint重复性通过Qualification。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Plasma Signal",
+        "description": "设备用于判定等离子体存在的综合或单一反馈，可能来自光学、RF或其他传感方式，具体定义以设备为准。"
+      },
+      {
+        "name": "RF Power",
+        "description": "当前RF通道的功率反馈。必须区分Setpoint、Forward、Delivered和Reflected等不同定义并与Plasma状态对齐。"
+      },
+      {
+        "name": "Chamber Pressure",
+        "description": "腔体压力的实时反馈。排查时重点观察抽气斜率、稳定段波动、设定值偏差以及反馈是否出现不合理跳变。"
+      }
+    ],
+    "components": [
+      "Plasma Sensor",
+      "RF System",
+      "Process Chamber",
+      "Plasma",
+      "OES Optical Path",
+      "Process Chemistry",
+      "OES Detector"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-PLASMA-0001",
+      "ETCH-PLASMA-0002",
+      "ETCH-PLASMA-0003",
+      "ETCH-PLASMA-0004"
+    ],
+    "tags": [
+      "Plasma",
+      "Optical",
+      "Emission",
+      "Low"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-PLASMA-0006",
+    "vendorAlarmCode": "",
+    "nameEn": "Plasma Detection Fault",
+    "nameCn": "等离子体检测故障",
+    "module": "Plasma",
+    "subsystem": "Plasma Sensor",
+    "severity": "Major",
+    "alarmType": "Equipment",
+    "description": "Plasma检测系统的反馈与RF/工艺状态矛盾、丢失或超出传感器自检范围，使设备无法可靠判断等离子体是否存在。检测链可能包含OES、光电传感、RF特征或组合逻辑。现场排查应对齐点火/熄灭时刻的Gas、Pressure、RF、Match和OES/Plasma Signal，先找出第一个偏离正常顺序的条件。",
+    "triggerCondition": "Plasma Detector自检失败、信号固定不变/越界、通信丢失，或在RF Off/On状态下出现不合理反馈。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "设备可能禁止RF点火或立即Abort，因为无法确认Plasma状态。",
+      "实际Plasma可能存在但被判丢失，也可能已熄灭却仍显示存在。",
+      "Endpoint与安全控制逻辑的可信度下降。",
+      "不得通过屏蔽Plasma Detection继续Production。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "OES/光电传感器或视窗异常",
+        "description": "污染、遮挡、老化或光路偏移会使信号失真。",
+        "frequency": "High",
+        "component": "Plasma Detector",
+        "check": "检查自检、Dark/Reference信号和PM历史，用独立工艺信号交叉验证。"
+      },
+      {
+        "priority": 2,
+        "title": "探测器供电、通信或采集故障",
+        "description": "节点重启、线缆或采集卡异常会造成信号冻结/丢失。",
+        "frequency": "Medium",
+        "component": "Detector Controller",
+        "check": "核对心跳、时间戳、原始值和其他通道，确认数据是否持续更新。"
+      },
+      {
+        "priority": 3,
+        "title": "RF状态与检测时序不一致",
+        "description": "RF Enable、Pulse Gate或判定延时配置错误会在过渡阶段产生矛盾。",
+        "frequency": "Low",
+        "component": "Control Sequence",
+        "check": "对齐RF命令、实际功率和Detection Gate，比较批准Recipe与正常腔体。"
+      },
+      {
+        "priority": 4,
+        "title": "接地噪声或阈值/配置异常",
+        "description": "EMI、增益、阈值或通道映射不当可能触发虚假状态。",
+        "frequency": "Low",
+        "component": "Signal Conditioning",
+        "check": "检查配置版本、噪声基线和维护变更记录，不随意放宽检测阈值。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在设备自检、RF点火或Plasma维持期间的检测监控的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Plasma Signal、RF Power、Chamber Pressure放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Plasma Detection Fault报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：OES/光电传感器或视窗异常",
+        "action": "检查自检、Dark/Reference信号和PM历史，用独立工艺信号交叉验证。 核对心跳、时间戳、原始值和其他通道，确认数据是否持续更新。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Plasma Detector与Detector Controller状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Plasma Detector或Detector Controller出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "对齐RF命令、实际功率和Detection Gate，比较批准Recipe与正常腔体。 检查配置版本、噪声基线和维护变更记录，不随意放宽检测阈值。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Control Sequence、Signal Conditioning及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：RF Off/On和脉冲各状态下Plasma反馈逻辑正确、连续、可重复，并与OES/RF/Pressure等独立证据一致",
+        "normalResult": "RF Off/On和脉冲各状态下Plasma反馈逻辑正确、连续、可重复，并与OES/RF/Pressure等独立证据一致，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "保持Production停止，按SOP恢复检测器、光路或通信；只有检测链验证通过后才能重新启用RF工艺。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认RF Off/On和脉冲各状态下Plasma反馈逻辑正确、连续、可重复，并与OES/RF/Pressure等独立证据一致。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Plasma Signal",
+        "description": "设备用于判定等离子体存在的综合或单一反馈，可能来自光学、RF或其他传感方式，具体定义以设备为准。"
+      },
+      {
+        "name": "RF Power",
+        "description": "当前RF通道的功率反馈。必须区分Setpoint、Forward、Delivered和Reflected等不同定义并与Plasma状态对齐。"
+      },
+      {
+        "name": "Chamber Pressure",
+        "description": "腔体压力的实时反馈。排查时重点观察抽气斜率、稳定段波动、设定值偏差以及反馈是否出现不合理跳变。"
+      }
+    ],
+    "components": [
+      "Plasma Sensor",
+      "RF System",
+      "Process Chamber",
+      "Plasma Detector",
+      "Detector Controller",
+      "Control Sequence",
+      "Signal Conditioning"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-PLASMA-0001",
+      "ETCH-PLASMA-0002",
+      "ETCH-PLASMA-0003",
+      "ETCH-PLASMA-0004"
+    ],
+    "tags": [
+      "Plasma",
+      "Plasma",
+      "Detection",
+      "Fault"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  }
+]

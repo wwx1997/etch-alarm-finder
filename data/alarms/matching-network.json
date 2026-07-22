@@ -1,0 +1,726 @@
+[
+  {
+    "id": "ETCH-MATCH-0001",
+    "vendorAlarmCode": "",
+    "nameEn": "Match Timeout",
+    "nameCn": "匹配超时",
+    "module": "Matching Network",
+    "subsystem": "Matching Network",
+    "severity": "Major",
+    "alarmType": "Process",
+    "description": "RF开启后，Matching Network在规定时间内没有把反射功率降低到允许范围。它通常说明当前负载超出正常搜索窗口、执行机构响应慢，或工艺条件在搜索过程中持续变化。现场排查应保存Tune/Load完整运动轨迹、反射功率和RF Step时序，区分负载超窗、执行机构/位置异常、配置不匹配与RF传输路径问题。",
+    "triggerCondition": "Match Start后计时结束时仍未达到Match Complete条件，或Reflected Power没有进入允许带。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": true,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "Plasma点火或RF Ramp延迟，Recipe可能Abort。",
+      "高反射持续时间增加，发生器可能进入保护。",
+      "重复搜索会让Tune/Load频繁移动并接近位置极限。",
+      "当前Wafer可能经历不稳定或间歇Plasma。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "Plasma阻抗超出正常匹配窗口",
+        "description": "Pressure、Gas、Chamber Condition或Wafer/ESC状态异常会改变负载。",
+        "frequency": "High",
+        "component": "Plasma Load",
+        "check": "检查Pressure、Gas Actual、Clamp/He状态及PM/Seasoning历史，确认工艺侧条件是否正常。"
+      },
+      {
+        "priority": 2,
+        "title": "Tune/Load执行机构响应慢或卡滞",
+        "description": "电机、驱动、机械摩擦或位置反馈异常会延长搜索时间。",
+        "frequency": "Medium",
+        "component": "Matching Network",
+        "check": "查看Tune/Load运动轨迹、速度、位置反馈和Motor Alarm，确认是否有停顿或跳变。"
+      },
+      {
+        "priority": 3,
+        "title": "起始位置或Recipe Match配置不合适",
+        "description": "错误预置位置、通道或频率条件会让搜索从不合理区域开始。",
+        "frequency": "Low",
+        "component": "Match Configuration",
+        "check": "与批准Recipe和正常腔体比较Match preset、RF通道和Step，不未经验证修改参数。"
+      },
+      {
+        "priority": 4,
+        "title": "RF传输路径或Match通信异常",
+        "description": "Cable/Connector、接地或通信延迟会使匹配结果不可重复。",
+        "frequency": "Low",
+        "component": "RF Path",
+        "check": "核对Match通信、Reflected Power和外部连接状态，由RF授权人员按SOP检查。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在Plasma Ignition、RF Ramp或Recipe Step切换后的自动匹配阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Tune Position、Load Position、Reflected Power放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Match Timeout报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：Plasma阻抗超出正常匹配窗口",
+        "action": "检查Pressure、Gas Actual、Clamp/He状态及PM/Seasoning历史，确认工艺侧条件是否正常。 查看Tune/Load运动轨迹、速度、位置反馈和Motor Alarm，确认是否有停顿或跳变。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Plasma Load与Matching Network状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Plasma Load或Matching Network出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "与批准Recipe和正常腔体比较Match preset、RF通道和Step，不未经验证修改参数。 核对Match通信、Reflected Power和外部连接状态，由RF授权人员按SOP检查。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Match Configuration、RF Path及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：Match在各批准Step内按历史基线时间完成，反射功率快速稳定，Tune/Load位置不贴近极限且重复性良好",
+        "normalResult": "Match在各批准Step内按历史基线时间完成，反射功率快速稳定，Tune/Load位置不贴近极限且重复性良好，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "保存完整Match轨迹和工艺参数；确认负载条件正常后可按SOP受控重试一次，复发时停止连续匹配并升级。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认Match在各批准Step内按历史基线时间完成，反射功率快速稳定，Tune/Load位置不贴近极限且重复性良好。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Tune Position",
+        "description": "匹配网络Tune电容或执行机构位置。接近机械/电气极限常提示负载超出正常匹配窗口。"
+      },
+      {
+        "name": "Load Position",
+        "description": "匹配网络Load电容或执行机构位置。与Tune位置、反射功率和Recipe Step一起比较最有诊断价值。"
+      },
+      {
+        "name": "Reflected Power",
+        "description": "RF负载失配的反射功率反馈。应与Forward Power、Match位置、Pressure和Plasma状态联合判断。"
+      }
+    ],
+    "components": [
+      "Matching Network",
+      "Match Motor",
+      "Process Chamber",
+      "Plasma Load",
+      "Match Configuration",
+      "RF Path"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-RF-0004",
+      "ETCH-PLASMA-0001"
+    ],
+    "tags": [
+      "Matching Network",
+      "Match",
+      "Timeout"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-MATCH-0002",
+    "vendorAlarmCode": "",
+    "nameEn": "Matching Failed",
+    "nameCn": "自动匹配失败",
+    "module": "Matching Network",
+    "subsystem": "Matching Network",
+    "severity": "Major",
+    "alarmType": "Process",
+    "description": "Matching Network完成了一次或多次搜索，但仍无法形成设备认可的稳定匹配状态。与单纯Timeout相比，它更强调搜索结果失败、反射功率无法保持或算法判定无有效解。现场排查应保存Tune/Load完整运动轨迹、反射功率和RF Step时序，区分负载超窗、执行机构/位置异常、配置不匹配与RF传输路径问题。",
+    "triggerCondition": "自动匹配算法到达搜索边界、达到重试次数，或短暂Match后Reflected Power再次离开允许范围。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": true,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "RF能量无法稳定耦合，Plasma可能忽明忽灭或完全无法维持。",
+      "发生器可能因高反射而降额或关断。",
+      "Process Step中止，当前Wafer的Etch均匀性和完成度存在风险。",
+      "若伴随Arc，应按RF高风险流程处理。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "腔体负载状态异常或变化过快",
+        "description": "Pressure/Gas不稳、腔体污染或Plasma模式跳变会让匹配目标持续移动。",
+        "frequency": "High",
+        "component": "Process Chamber",
+        "check": "同步比较Pressure、Gas、OES和Reflected Power，确认是否先发生负载突变。"
+      },
+      {
+        "priority": 2,
+        "title": "匹配电容/电机到达有效极限",
+        "description": "Tune或Load已无调节余量，算法无法继续降低反射。",
+        "frequency": "Medium",
+        "component": "Matching Network",
+        "check": "检查Tune/Load Position、Limit和Motor状态，记录失败时的最终位置。"
+      },
+      {
+        "priority": 3,
+        "title": "RF通道、频率或预置配置不一致",
+        "description": "Recipe调用错误通道/参数会使匹配窗口与实际负载不符。",
+        "frequency": "Low",
+        "component": "Match Configuration",
+        "check": "核对批准Recipe、Source/Bias通道、频率和Preset，不现场尝试未知配置。"
+      },
+      {
+        "priority": 4,
+        "title": "RF路径连接、接地或测量异常",
+        "description": "外部连接劣化或反射测量错误会让算法得到错误目标。",
+        "frequency": "Low",
+        "component": "RF Transmission Path",
+        "check": "保持RF关闭，由授权人员按LOTO检查外部连接，并核对Generator/Match测量一致性。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在点火、RF功率切换或主工艺自动匹配阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Tune Position、Load Position、Match Status放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Matching Failed报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：腔体负载状态异常或变化过快",
+        "action": "同步比较Pressure、Gas、OES和Reflected Power，确认是否先发生负载突变。 检查Tune/Load Position、Limit和Motor状态，记录失败时的最终位置。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Process Chamber与Matching Network状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Process Chamber或Matching Network出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "核对批准Recipe、Source/Bias通道、频率和Preset，不现场尝试未知配置。 保持RF关闭，由授权人员按LOTO检查外部连接，并核对Generator/Match测量一致性。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Match Configuration、RF Transmission Path及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：相同Recipe多次自动匹配均能收敛并保持，位置有余量，RF/Plasma和工艺结果通过Qualification",
+        "normalResult": "相同Recipe多次自动匹配均能收敛并保持，位置有余量，RF/Plasma和工艺结果通过Qualification，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "不要通过增加搜索范围或取消反射保护尝试恢复；先确认负载、位置极限和RF路径，再按批准流程验证。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认相同Recipe多次自动匹配均能收敛并保持，位置有余量，RF/Plasma和工艺结果通过Qualification。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Tune Position",
+        "description": "匹配网络Tune电容或执行机构位置。接近机械/电气极限常提示负载超出正常匹配窗口。"
+      },
+      {
+        "name": "Load Position",
+        "description": "匹配网络Load电容或执行机构位置。与Tune位置、反射功率和Recipe Step一起比较最有诊断价值。"
+      },
+      {
+        "name": "Match Status",
+        "description": "匹配网络当前模式、完成状态和故障状态。应区分尚未开始匹配、正在搜索以及搜索失败。"
+      }
+    ],
+    "components": [
+      "Matching Network",
+      "Match Motor",
+      "Match Controller",
+      "Process Chamber",
+      "Match Configuration",
+      "RF Transmission Path"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-MATCH-0001",
+      "ETCH-MATCH-0003",
+      "ETCH-MATCH-0004",
+      "ETCH-MATCH-0005"
+    ],
+    "tags": [
+      "Matching Network",
+      "Matching",
+      "Failed"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-MATCH-0003",
+    "vendorAlarmCode": "",
+    "nameEn": "Match Communication Lost",
+    "nameCn": "匹配网络通信丢失",
+    "module": "Matching Network",
+    "subsystem": "Matching Network",
+    "severity": "Major",
+    "alarmType": "Communication",
+    "description": "设备与Matching Network控制器之间失去通信，Tune/Load位置、Match状态和故障信息无法实时确认。通信丢失时匹配机构可能停在最后位置，但不能假定其仍可安全控制。现场排查应保存Tune/Load完整运动轨迹、反射功率和RF Step时序，区分负载超窗、执行机构/位置异常、配置不匹配与RF传输路径问题。",
+    "triggerCondition": "Match节点心跳、轮询响应或总线状态在允许时间内未更新。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "RF通常被禁止或立即关闭，Plasma中断。",
+      "Tune/Load位置可能冻结在当前值，系统无法继续自动匹配。",
+      "上位机显示的最后状态可能过期，不能据此判定机构位置。",
+      "Process Abort并需要当前Wafer风险评估。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "Match控制器供电或本体重启",
+        "description": "电源波动、内部故障或保护会使节点离线。",
+        "frequency": "High",
+        "component": "Match Controller",
+        "check": "检查本地指示、上电记录和首发故障，确认是否发生控制器重启。"
+      },
+      {
+        "priority": 2,
+        "title": "通信线缆/连接器或网络端口异常",
+        "description": "松动、屏蔽/接地或端口故障可能造成间歇掉线。",
+        "frequency": "Medium",
+        "component": "Match Communication",
+        "check": "查看链路状态、错误计数和故障重复性，由授权人员在RF关闭条件下检查。"
+      },
+      {
+        "priority": 3,
+        "title": "设备控制器或网关异常",
+        "description": "PLC/网关任务阻塞可能同时影响多个RF相关模块。",
+        "frequency": "Low",
+        "component": "Equipment Controller",
+        "check": "核对RF Generator、PLC和其他模块通信时间线，判断是否为系统级事件。"
+      },
+      {
+        "priority": 4,
+        "title": "地址、协议或Remote配置错误",
+        "description": "维护/更换后配置不一致会导致节点无法重新加入。",
+        "frequency": "Low",
+        "component": "Match Configuration",
+        "check": "比较批准配置与本地状态，按变更流程恢复，不在Production中试改参数。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在设备初始化或RF/Match运行期间的连续通信监控的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Tune Position、Load Position、Match Status放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Match Communication Lost报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：Match控制器供电或本体重启",
+        "action": "检查本地指示、上电记录和首发故障，确认是否发生控制器重启。 查看链路状态、错误计数和故障重复性，由授权人员在RF关闭条件下检查。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Match Controller与Match Communication状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Match Controller或Match Communication出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "核对RF Generator、PLC和其他模块通信时间线，判断是否为系统级事件。 比较批准配置与本地状态，按变更流程恢复，不在Production中试改参数。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Equipment Controller、Match Configuration及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：Match节点持续在线、位置实时更新、错误计数不增长，受控匹配测试和Qualification均正常",
+        "normalResult": "Match节点持续在线、位置实时更新、错误计数不增长，受控匹配测试和Qualification均正常，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "先确认RF输出已关闭，再按SOP恢复Match供电/通信并重新Home或初始化；位置未确认前不得输出RF。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认Match节点持续在线、位置实时更新、错误计数不增长，受控匹配测试和Qualification均正常。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Tune Position",
+        "description": "匹配网络Tune电容或执行机构位置。接近机械/电气极限常提示负载超出正常匹配窗口。"
+      },
+      {
+        "name": "Load Position",
+        "description": "匹配网络Load电容或执行机构位置。与Tune位置、反射功率和Recipe Step一起比较最有诊断价值。"
+      },
+      {
+        "name": "Match Status",
+        "description": "匹配网络当前模式、完成状态和故障状态。应区分尚未开始匹配、正在搜索以及搜索失败。"
+      }
+    ],
+    "components": [
+      "Matching Network",
+      "Match Motor",
+      "Match Controller",
+      "Match Communication",
+      "Equipment Controller",
+      "Match Configuration"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-MATCH-0001",
+      "ETCH-MATCH-0002",
+      "ETCH-MATCH-0004",
+      "ETCH-MATCH-0005"
+    ],
+    "tags": [
+      "Matching Network",
+      "Match",
+      "Communication",
+      "Lost"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-MATCH-0004",
+    "vendorAlarmCode": "",
+    "nameEn": "Tune Position Limit",
+    "nameCn": "Tune位置到达极限",
+    "module": "Matching Network",
+    "subsystem": "Matching Network",
+    "severity": "Major",
+    "alarmType": "Equipment",
+    "description": "Tune执行机构已到设备定义的位置边界，但反射功率或匹配目标仍未满足。它通常说明当前Plasma负载超出正常窗口，也可能是位置零点、反馈或机械行程异常。现场排查应保存Tune/Load完整运动轨迹、反射功率和RF Step时序，区分负载超窗、执行机构/位置异常、配置不匹配与RF传输路径问题。",
+    "triggerCondition": "Tune Position达到上/下限、软限位或接近极限的保护区，同时Match仍未完成。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "匹配余量耗尽，Reflected Power可能持续偏高。",
+      "Plasma/RF稳定性下降并可能Process Abort。",
+      "继续驱动可能增加电机或机械机构负担，因此系统停止搜索。",
+      "重复出现通常提示腔体状态、Recipe或Match硬件发生漂移。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "工艺负载偏离正常窗口",
+        "description": "Pressure、Gas、腔体沉积或Wafer冷却状态变化会把最佳匹配点推向边界。",
+        "frequency": "High",
+        "component": "Plasma Load",
+        "check": "与正常批次比较Pressure、Gas、He/Clamp和Chamber Seasoning，确认Tune极限是否随工艺变化。"
+      },
+      {
+        "priority": 2,
+        "title": "Tune Home/位置标定偏移",
+        "description": "回零不准确或编码器偏差会让显示位置与真实行程不一致。",
+        "frequency": "Medium",
+        "component": "Tune Position Sensor",
+        "check": "检查最近Home结果、位置重复性和Limit反馈，由授权人员按Match SOP验证。"
+      },
+      {
+        "priority": 3,
+        "title": "Tune机构卡滞或有效行程受限",
+        "description": "电机、传动或内部污染可能让机构未达到命令位置。",
+        "frequency": "Low",
+        "component": "Matching Network",
+        "check": "查看Position跟随、Motor负载和运动轨迹；RF关闭且LOTO后由授权人员处理。"
+      },
+      {
+        "priority": 4,
+        "title": "RF路径或Recipe预置配置异常",
+        "description": "连接阻抗变化或错误Preset会迫使Tune追到极限。",
+        "frequency": "Low",
+        "component": "RF Path",
+        "check": "核对RF通道、Preset、Cable/Connector外部状态和相邻腔体基线。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在点火、功率Ramp或主工艺匹配搜索阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Tune Position、Load Position、Match Status放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Tune Position Limit报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：工艺负载偏离正常窗口",
+        "action": "与正常批次比较Pressure、Gas、He/Clamp和Chamber Seasoning，确认Tune极限是否随工艺变化。 检查最近Home结果、位置重复性和Limit反馈，由授权人员按Match SOP验证。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Plasma Load与Tune Position Sensor状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Plasma Load或Tune Position Sensor出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "查看Position跟随、Motor负载和运动轨迹；RF关闭且LOTO后由授权人员处理。 核对RF通道、Preset、Cable/Connector外部状态和相邻腔体基线。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Matching Network、RF Path及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：Tune在所有批准Step中远离极限并可重复到达稳定位置，反射功率与Plasma趋势正常",
+        "normalResult": "Tune在所有批准Step中远离极限并可重复到达稳定位置，反射功率与Plasma趋势正常，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "不要扩大软限位或手动强推位置；确认工艺负载、Home和RF路径后按批准流程重新匹配。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认Tune在所有批准Step中远离极限并可重复到达稳定位置，反射功率与Plasma趋势正常。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Tune Position",
+        "description": "匹配网络Tune电容或执行机构位置。接近机械/电气极限常提示负载超出正常匹配窗口。"
+      },
+      {
+        "name": "Load Position",
+        "description": "匹配网络Load电容或执行机构位置。与Tune位置、反射功率和Recipe Step一起比较最有诊断价值。"
+      },
+      {
+        "name": "Match Status",
+        "description": "匹配网络当前模式、完成状态和故障状态。应区分尚未开始匹配、正在搜索以及搜索失败。"
+      }
+    ],
+    "components": [
+      "Matching Network",
+      "Match Motor",
+      "Match Controller",
+      "Plasma Load",
+      "Tune Position Sensor",
+      "RF Path"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-MATCH-0001",
+      "ETCH-MATCH-0002",
+      "ETCH-MATCH-0003",
+      "ETCH-MATCH-0005"
+    ],
+    "tags": [
+      "Matching Network",
+      "Tune",
+      "Position",
+      "Limit"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-MATCH-0005",
+    "vendorAlarmCode": "",
+    "nameEn": "Match Home Failure",
+    "nameCn": "匹配网络回零失败",
+    "module": "Matching Network",
+    "subsystem": "Matching Network",
+    "severity": "Major",
+    "alarmType": "Equipment",
+    "description": "Matching Network在初始化时无法建立可靠的Home参考位置。没有可信的Home，后续Tune/Load位置和机械限位都不可靠，因此设备会禁止自动匹配或RF输出。现场排查应保存Tune/Load完整运动轨迹、反射功率和RF Step时序，区分负载超窗、执行机构/位置异常、配置不匹配与RF传输路径问题。",
+    "triggerCondition": "执行Home命令后，Home Sensor未在规定行程/时间内触发，或触发顺序与位置反馈不一致。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "Match位置坐标无效，RF系统无法进入Ready。",
+      "Plasma和Process无法启动。",
+      "反复Home可能加重电机、传动或机械限位负担。",
+      "涉及RF匹配内部机构，应由授权人员在断能条件下处理。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "Home Sensor或位置反馈异常",
+        "description": "传感器、编码器、接线或I/O故障会让机构到位但系统无法识别。",
+        "frequency": "High",
+        "component": "Home Sensor",
+        "check": "比较Home开关、编码器位置和运动轨迹，确认信号是否矛盾或间歇。"
+      },
+      {
+        "priority": 2,
+        "title": "电机/驱动未使能或存在故障",
+        "description": "Motor Drive故障、供电或保护会使机构不运动。",
+        "frequency": "Medium",
+        "component": "Match Motor",
+        "check": "检查Drive Ready、Motor Alarm、电流和命令响应，RF保持关闭。"
+      },
+      {
+        "priority": 3,
+        "title": "机械机构卡滞或行程受阻",
+        "description": "传动磨损、污染或内部部件异常会阻止回零。",
+        "frequency": "Low",
+        "component": "Matching Network",
+        "check": "停止重复Home，由授权人员按LOTO和Vendor流程检查，禁止拆开RF组件自行维修。"
+      },
+      {
+        "priority": 4,
+        "title": "通信或初始化顺序错误",
+        "description": "控制器通信抖动、未完成上电自检或命令顺序异常会导致Home失败。",
+        "frequency": "Low",
+        "component": "Match Controller",
+        "check": "核对上电日志、通信和初始化状态机，与正常启动顺序比较。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在设备上电、维护后或Match重新初始化的Home阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Tune Position、Load Position、Match Status放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Match Home Failure报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：Home Sensor或位置反馈异常",
+        "action": "比较Home开关、编码器位置和运动轨迹，确认信号是否矛盾或间歇。 检查Drive Ready、Motor Alarm、电流和命令响应，RF保持关闭。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Home Sensor与Match Motor状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Home Sensor或Match Motor出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "停止重复Home，由授权人员按LOTO和Vendor流程检查，禁止拆开RF组件自行维修。 核对上电日志、通信和初始化状态机，与正常启动顺序比较。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Matching Network、Match Controller及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：多次受控Home均能在正常时间和行程内完成，位置重复性与Limit信号一致，随后自动匹配正常",
+        "normalResult": "多次受控Home均能在正常时间和行程内完成，位置重复性与Limit信号一致，随后自动匹配正常，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "仅在RF关闭、机械安全条件和通信正常时按SOP重试一次Home；再次失败立即停止并联系Match授权人员。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认多次受控Home均能在正常时间和行程内完成，位置重复性与Limit信号一致，随后自动匹配正常。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Tune Position",
+        "description": "匹配网络Tune电容或执行机构位置。接近机械/电气极限常提示负载超出正常匹配窗口。"
+      },
+      {
+        "name": "Load Position",
+        "description": "匹配网络Load电容或执行机构位置。与Tune位置、反射功率和Recipe Step一起比较最有诊断价值。"
+      },
+      {
+        "name": "Match Status",
+        "description": "匹配网络当前模式、完成状态和故障状态。应区分尚未开始匹配、正在搜索以及搜索失败。"
+      }
+    ],
+    "components": [
+      "Matching Network",
+      "Match Motor",
+      "Match Controller",
+      "Home Sensor"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-MATCH-0001",
+      "ETCH-MATCH-0002",
+      "ETCH-MATCH-0003",
+      "ETCH-MATCH-0004"
+    ],
+    "tags": [
+      "Matching Network",
+      "Match",
+      "Home",
+      "Failure"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  }
+]

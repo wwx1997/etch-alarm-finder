@@ -1,0 +1,31 @@
+{
+  "点不着": [
+    "plasma ignition failure",
+    "ignition fail",
+    "plasma not established",
+    "等离子体点火失败"
+  ],
+  "抽不上真空": [
+    "pump down timeout",
+    "base pressure not reached",
+    "vacuum failure",
+    "抽真空慢"
+  ],
+  "反射功率高": [
+    "reflected power high",
+    "high reflected rf power"
+  ],
+  "取片失败": [
+    "wafer pick failure",
+    "robot pick error"
+  ],
+  "he压力不稳定": [
+    "backside helium leak",
+    "he flow deviation",
+    "背氦泄漏"
+  ],
+  "流量偏差": [
+    "mfc flow deviation",
+    "gas flow deviation"
+  ]
+}

@@ -1,0 +1,878 @@
+[
+  {
+    "id": "ETCH-RF-0001",
+    "vendorAlarmCode": "",
+    "nameEn": "RF Generator Not Ready",
+    "nameCn": "RF发生器未就绪",
+    "module": "RF System",
+    "subsystem": "RF Generator",
+    "severity": "Major",
+    "alarmType": "Equipment",
+    "description": "RF发生器在Recipe需要输出前没有进入Ready。Ready通常包含供电、冷却、通信、内部自检、Interlock和前次保护状态，因此应先读取发生器首发原因，而不是仅复位上位机。现场排查应同步查看Forward/Reflected Power、Generator保护、Match位置、Pressure和Gas状态，确认是RF源、传输/匹配路径还是动态Plasma负载先发生变化。",
+    "triggerCondition": "RF Enable或Process Step准备开始时，Generator Ready为False，或内部保护/Interlock阻止输出。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "Plasma无法点燃，Recipe停在Ignition或直接Abort。",
+      "若发生器运行中失去Ready，RF输出会关闭并导致Plasma Lost。",
+      "当前Wafer可能经历不完整的气体/压力暴露，需要工艺风险评估。",
+      "RF与高压系统只允许授权人员按SOP处理。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "RF发生器存在内部保护",
+        "description": "过温、过流、过压、Arc或自检故障会取消Ready。",
+        "frequency": "High",
+        "component": "RF Generator",
+        "check": "读取发生器本地/远程首发故障、保护历史和冷却状态，不连续清除故障码。"
+      },
+      {
+        "priority": 2,
+        "title": "冷却水或厂务条件不满足",
+        "description": "流量、温度或Facility Interlock异常会阻止发生器输出。",
+        "frequency": "Medium",
+        "component": "RF Cooling",
+        "check": "检查Cooling Water Flow/Temperature和相关Facility Alarm，确认是否影响多个RF模块。"
+      },
+      {
+        "priority": 3,
+        "title": "外部Interlock链未满足",
+        "description": "门联锁、Match Ready、腔体压力或安全PLC条件可能合法阻止RF。",
+        "frequency": "Low",
+        "component": "RF Interlock",
+        "check": "核对每个RF Permit条件并找到第一个未满足项，禁止短接或屏蔽Interlock。"
+      },
+      {
+        "priority": 4,
+        "title": "通信/控制命令未被发生器接受",
+        "description": "网络掉线、Remote/Local模式或通道配置错误会造成设备看见Not Ready。",
+        "frequency": "Low",
+        "component": "RF Controller",
+        "check": "比较Generator面板状态、Remote模式、通信心跳和PLC命令，区分真实故障与控制链问题。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在设备初始化、Plasma Ignition前或RF运行中的Ready监控的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把RF Ready、RF Alarm Status、Cooling Water Flow放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的RF Generator Not Ready报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：RF发生器存在内部保护",
+        "action": "读取发生器本地/远程首发故障、保护历史和冷却状态，不连续清除故障码。 检查Cooling Water Flow/Temperature和相关Facility Alarm，确认是否影响多个RF模块。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "RF Generator与RF Cooling状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "RF Generator或RF Cooling出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "核对每个RF Permit条件并找到第一个未满足项，禁止短接或屏蔽Interlock。 比较Generator面板状态、Remote模式、通信心跳和PLC命令，区分真实故障与控制链问题。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "RF Interlock、RF Controller及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：发生器在完整Interlock条件下持续Ready，输出命令与反馈一致，Dummy/Qualification中RF和Plasma趋势稳定",
+        "normalResult": "发生器在完整Interlock条件下持续Ready，输出命令与反馈一致，Dummy/Qualification中RF和Plasma趋势稳定，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "确认内部保护原因和冷却/Interlock均恢复后，按厂内SOP复位一次发生器；同一保护复发时立即停止，不进入Production。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认发生器在完整Interlock条件下持续Ready，输出命令与反馈一致，Dummy/Qualification中RF和Plasma趋势稳定。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "RF Ready",
+        "description": "RF发生器在供电、冷却、通信、自检和Interlock均满足后的输出许可状态。"
+      },
+      {
+        "name": "RF Alarm Status",
+        "description": "RF发生器内部保护与首发报警状态。它通常比上位机的汇总Alarm更接近触发根因。"
+      },
+      {
+        "name": "Cooling Water Flow",
+        "description": "冷却水回路流量反馈。低流量可能同时影响RF、ESC、腔体壁和泵等多个模块。"
+      }
+    ],
+    "components": [
+      "RF Generator",
+      "RF Controller",
+      "Cooling Loop",
+      "RF Cooling",
+      "RF Interlock"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-RF-0004",
+      "ETCH-RF-0005",
+      "ETCH-MATCH-0001",
+      "ETCH-PLASMA-0001"
+    ],
+    "tags": [
+      "RF System",
+      "RF",
+      "Generator",
+      "Not"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-RF-0004",
+    "vendorAlarmCode": "",
+    "nameEn": "Reflected Power High",
+    "nameCn": "RF反射功率过高",
+    "module": "RF System",
+    "subsystem": "RF Generator",
+    "severity": "Major",
+    "alarmType": "Process",
+    "description": "RF反射功率持续偏高，表示动态Plasma负载与RF传输/匹配系统之间没有保持在允许的阻抗匹配状态。反射功率本身需要与正向功率、Match位置、压力和等离子状态联合解读，不能简单等同于“功率全部浪费”。现场排查应同步查看Forward/Reflected Power、Generator保护、Match位置、Pressure和Gas状态，确认是RF源、传输/匹配路径还是动态Plasma负载先发生变化。",
+    "triggerCondition": "RF Reflected Power高于当前通道和Step的允许上限，并持续超过配置时间，或Match已宣告完成但反射仍高。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": true,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "Plasma耦合效率和稳定性下降，可能影响Etch Rate、离子能量与Uniformity。",
+      "发生器可能降功率或保护关断，造成Process Abort或Plasma Lost。",
+      "Match执行机构可能长期接近极限，加速部件负担。",
+      "当前Wafer需根据高反射持续时间、发生Step和RF通道评估。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "Matching Network没有找到合适位置",
+        "description": "Tune/Load位置搜索失败、响应慢或接近极限，无法补偿当前Plasma阻抗。",
+        "frequency": "High",
+        "component": "Matching Network",
+        "check": "同步查看Match Status、Tune/Load Position与Reflected Power，确认位置是否持续搜索或顶到极限。"
+      },
+      {
+        "priority": 2,
+        "title": "工艺负载发生变化",
+        "description": "压力、Gas Flow、Chamber Condition或Wafer/ESC状态改变会改变Plasma阻抗。",
+        "frequency": "Medium",
+        "component": "Process Chamber",
+        "check": "检查Pressure、Gas Actual、He/Clamp状态和维护/Seasoning历史，确认是否先出现工艺侧变化。"
+      },
+      {
+        "priority": 3,
+        "title": "RF传输路径连接或部件异常",
+        "description": "RF Cable、Connector、电极或接地接触劣化会改变阻抗并可能伴随发热/Arc。",
+        "frequency": "Low",
+        "component": "RF Transmission Path",
+        "check": "停止RF输出，由具备RF授权的人员按SOP检查外部状态；禁止带电拆机或打开发生器。"
+      },
+      {
+        "priority": 4,
+        "title": "正向/反射功率测量或通道配置异常",
+        "description": "传感器、校准、通道映射或脉冲采样方式不匹配会产生异常读数。",
+        "frequency": "Low",
+        "component": "RF Generator",
+        "check": "比较Generator内部诊断、不同Step/通道和稳定负载结果，确认读数与Plasma和Match行为一致。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在Plasma Ignition、RF Ramp、Main Etch或Chamber Clean阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把RF Forward Power、RF Reflected Power、Tune Position、Load Position放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Reflected Power High报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：Matching Network没有找到合适位置",
+        "action": "同步查看Match Status、Tune/Load Position与Reflected Power，确认位置是否持续搜索或顶到极限。 检查Pressure、Gas Actual、He/Clamp状态和维护/Seasoning历史，确认是否先出现工艺侧变化。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Matching Network与Process Chamber状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Matching Network或Process Chamber出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "停止RF输出，由具备RF授权的人员按SOP检查外部状态；禁止带电拆机或打开发生器。 比较Generator内部诊断、不同Step/通道和稳定负载结果，确认读数与Plasma和Match行为一致。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "RF Transmission Path、RF Generator及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：在批准Recipe各RF Step中Reflected Power快速回到允许范围，Tune/Load位置有余量，Plasma、Pressure和Gas趋势稳定",
+        "normalResult": "在批准Recipe各RF Step中Reflected Power快速回到允许范围，Tune/Load位置有余量，Plasma、Pressure和Gas趋势稳定，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "保存RF/Match/Pressure/Gas趋势，确认工艺负载和Match状态后按SOP复位；重复高反射或伴随Arc时保持RF关闭并升级处理。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认在批准Recipe各RF Step中Reflected Power快速回到允许范围，Tune/Load位置有余量，Plasma、Pressure和Gas趋势稳定。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "RF Forward Power",
+        "description": "RF发生器向负载侧输出的正向功率。应与设定值、反射功率、点火时序和脉冲状态同步查看。"
+      },
+      {
+        "name": "RF Reflected Power",
+        "description": "由负载阻抗不匹配形成的反射功率指标。高反射需结合匹配位置、压力、气体和等离子状态判断。"
+      },
+      {
+        "name": "Tune Position",
+        "description": "匹配网络Tune电容或执行机构位置。接近机械/电气极限常提示负载超出正常匹配窗口。"
+      },
+      {
+        "name": "Load Position",
+        "description": "匹配网络Load电容或执行机构位置。与Tune位置、反射功率和Recipe Step一起比较最有诊断价值。"
+      }
+    ],
+    "components": [
+      "RF Generator",
+      "Matching Network",
+      "RF Cable",
+      "Process Chamber",
+      "RF Transmission Path"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-RF-0001",
+      "ETCH-RF-0005",
+      "ETCH-MATCH-0001",
+      "ETCH-PLASMA-0001"
+    ],
+    "tags": [
+      "RF System",
+      "Reflected",
+      "Power",
+      "High"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-RF-0005",
+    "vendorAlarmCode": "",
+    "nameEn": "RF Arc Detected",
+    "nameCn": "检测到RF打弧",
+    "module": "RF System",
+    "subsystem": "RF Generator",
+    "severity": "Critical",
+    "alarmType": "Safety",
+    "description": "RF系统检测到一次或多次疑似打弧事件。打弧可能发生在腔体内、RF传输路径、匹配网络或高压区域，会造成瞬时功率跌落并可能损伤晶圆、部件或表面膜层。现场排查应同步查看Forward/Reflected Power、Generator保护、Match位置、Pressure和Gas状态，确认是RF源、传输/匹配路径还是动态Plasma负载先发生变化。",
+    "triggerCondition": "Arc Detector、电压/电流波形或发生器内部算法识别到满足幅度、持续时间或次数条件的放电事件。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Equipment stops or process aborts",
+    "processAbort": true,
+    "waferRisk": "High",
+    "safetyRisk": "High",
+    "symptoms": [
+      "RF输出可能瞬时关断、重启或完全保护停机，导致Plasma中断。",
+      "Wafer表面可能产生局部损伤、颗粒或异常刻蚀，需要高风险评估。",
+      "重复Arc可能损伤RF Connector、Match、电极或腔体内部部件。",
+      "涉及RF高压，禁止带电观察、拆机或绕过Arc保护。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "腔体污染、颗粒或尖锐沉积",
+        "description": "导电/介质沉积、颗粒和局部电场集中会降低放电起始条件。",
+        "frequency": "High",
+        "component": "Process Chamber",
+        "check": "核对Arc发生位置/Step、PM周期、Chamber Clean和Seasoning记录，由授权人员按安全流程检查。"
+      },
+      {
+        "priority": 2,
+        "title": "压力或气体瞬态异常",
+        "description": "点火、Step切换时的Pressure/Gas突变会改变Plasma阻抗并诱发Arc。",
+        "frequency": "Medium",
+        "component": "Gas and Pressure Control",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：把Arc时间点与Pressure、Gas Actual、APC和RF Ramp对齐，确认是否存在先行瞬态。"
+      },
+      {
+        "priority": 3,
+        "title": "RF传输连接或绝缘劣化",
+        "description": "Cable/Connector松动、绝缘污染、接地接触异常会形成外部Arc。",
+        "frequency": "Low",
+        "component": "RF Transmission Path",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：保持RF关闭并执行LOTO，由RF授权人员按SOP检查外部连接和可见损伤。"
+      },
+      {
+        "priority": 4,
+        "title": "Arc检测或功率波形误判",
+        "description": "检测阈值、采样噪声或传感器故障可能产生虚假Arc计数，但必须在验证前按真实Arc处理。",
+        "frequency": "Low",
+        "component": "Arc Detector",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：比较发生器波形、Arc Count、Plasma/OES和重复条件，由Vendor或高级EE确认检测可信度。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在RF点火、功率Ramp、脉冲切换、主工艺或Chamber Clean阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Medium"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Arc Count、RF Forward Power、Chamber Pressure放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的RF Arc Detected报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：腔体污染、颗粒或尖锐沉积",
+        "action": "核对Arc发生位置/Step、PM周期、Chamber Clean和Seasoning记录，由授权人员按安全流程检查。 把Arc时间点与Pressure、Gas Actual、APC和RF Ramp对齐，确认是否存在先行瞬态。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Process Chamber与Gas and Pressure Control状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Process Chamber或Gas and Pressure Control出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "保持RF关闭并执行LOTO，由RF授权人员按SOP检查外部连接和可见损伤。 比较发生器波形、Arc Count、Plasma/OES和重复条件，由Vendor或高级EE确认检测可信度。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "RF Transmission Path、Arc Detector及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：经批准的低风险测试和Qualification中Arc Count不增长，RF/Match波形、Pressure和Plasma信号稳定且腔体状态合格",
+        "normalResult": "经批准的低风险测试和Qualification中Arc Count不增长，RF/Match波形、Pressure和Plasma信号稳定且腔体状态合格，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "High"
+      }
+    ],
+    "recoverySuggestions": [
+      "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+      "不要绕过Interlock、屏蔽探测器、强制执行机构动作，或在未确认能量与危险介质状态时开腔。",
+      "记录Alarm时间、Wafer位置、Recipe Step、关键参数和现场可见状态，等待厂内授权响应人员接管。",
+      "停止RF输出并保存Arc前后高速趋势；不要通过增加Arc容忍次数继续跑片，必须按厂内RF/腔体SOP确认原因后再验证。",
+      "只有在风险源解除、联锁链验证正常并完成厂内规定的经批准的低风险测试和Qualification中Arc Count不增长，RF/Match波形、Pressure和Plasma信号稳定且腔体状态合格后，才可评估恢复生产。"
+    ],
+    "parameters": [
+      {
+        "name": "Arc Count",
+        "description": "设备在指定时间窗内记录的打弧事件数。应结合发生阶段、功率通道、腔体维护状态和波形异常分析。"
+      },
+      {
+        "name": "RF Forward Power",
+        "description": "RF发生器向负载侧输出的正向功率。应与设定值、反射功率、点火时序和脉冲状态同步查看。"
+      },
+      {
+        "name": "Chamber Pressure",
+        "description": "腔体压力的实时反馈。排查时重点观察抽气斜率、稳定段波动、设定值偏差以及反馈是否出现不合理跳变。"
+      }
+    ],
+    "components": [
+      "RF Generator",
+      "RF Cable",
+      "Process Chamber",
+      "Gas and Pressure Control",
+      "RF Transmission Path",
+      "Arc Detector"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-RF-0001",
+      "ETCH-RF-0004",
+      "ETCH-MATCH-0001",
+      "ETCH-PLASMA-0001"
+    ],
+    "tags": [
+      "RF System",
+      "RF",
+      "Arc",
+      "Detected"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-RF-0006",
+    "vendorAlarmCode": "",
+    "nameEn": "RF Communication Lost",
+    "nameCn": "RF通信丢失",
+    "module": "RF System",
+    "subsystem": "RF Generator",
+    "severity": "Major",
+    "alarmType": "Communication",
+    "description": "设备控制器与RF发生器之间的通信中断，无法可靠获得Ready、功率反馈和保护状态。通信丢失时屏幕上的最后功率值可能冻结，不能据此判断RF实际状态。现场排查应同步查看Forward/Reflected Power、Generator保护、Match位置、Pressure和Gas状态，确认是RF源、传输/匹配路径还是动态Plasma负载先发生变化。",
+    "triggerCondition": "RF节点心跳、轮询响应或网络状态超过允许时间未更新，或连续错误数达到报警条件。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "控制系统通常撤销RF Enable并中止Process，Plasma随之熄灭。",
+      "无法确认RF真实输出和保护状态，设备保持联锁。",
+      "若多个RF通道共用网络，Source/Bias可能同时受影响。",
+      "当前Wafer经历非计划RF中断，需要工艺评估。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "RF发生器供电或控制板重启",
+        "description": "电源波动、内部故障或保护动作会让通信节点离线。",
+        "frequency": "High",
+        "component": "RF Generator",
+        "check": "查看本地状态、上电记录、首发Alarm和供电趋势，确认离线是否伴随Generator重启。"
+      },
+      {
+        "priority": 2,
+        "title": "网络线缆、交换或连接器异常",
+        "description": "链路松动、端口错误或电磁干扰可造成间歇性丢包。",
+        "frequency": "Medium",
+        "component": "RF Network",
+        "check": "检查端口状态、错误计数、相邻节点和故障重复性，由授权人员处理连接。"
+      },
+      {
+        "priority": 3,
+        "title": "PLC/控制器负载或网关异常",
+        "description": "上位控制任务阻塞或网关重启会让多个模块同时丢失心跳。",
+        "frequency": "Low",
+        "component": "Equipment Controller",
+        "check": "核对PLC Heartbeat、其他模块通信和事件日志，判断是否为系统级故障。"
+      },
+      {
+        "priority": 4,
+        "title": "Remote模式或地址配置不一致",
+        "description": "维护/更换后发生器模式、IP/节点或协议配置错误会导致无法控制。",
+        "frequency": "Low",
+        "component": "RF Configuration",
+        "check": "比较批准配置与本地面板，不在生产状态随意改地址或控制模式。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在设备初始化或RF运行期间的连续通信监控的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把RF Forward Power、RF Reflected Power、RF Status放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的RF Communication Lost报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：RF发生器供电或控制板重启",
+        "action": "查看本地状态、上电记录、首发Alarm和供电趋势，确认离线是否伴随Generator重启。 检查端口状态、错误计数、相邻节点和故障重复性，由授权人员处理连接。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "RF Generator与RF Network状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "RF Generator或RF Network出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "核对PLC Heartbeat、其他模块通信和事件日志，判断是否为系统级故障。 比较批准配置与本地面板，不在生产状态随意改地址或控制模式。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Equipment Controller、RF Configuration及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：RF节点持续在线且错误计数不增长，Ready/Setpoint/Actual实时更新，Dummy运行中无通信与功率中断",
+        "normalResult": "RF节点持续在线且错误计数不增长，Ready/Setpoint/Actual实时更新，Dummy运行中无通信与功率中断，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "先确认RF输出已安全关闭，再按SOP恢复通信或重新初始化；通信恢复后必须重新验证实际功率与Interlock。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认RF节点持续在线且错误计数不增长，Ready/Setpoint/Actual实时更新，Dummy运行中无通信与功率中断。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "RF Forward Power",
+        "description": "RF发生器向负载侧输出的正向功率。应与设定值、反射功率、点火时序和脉冲状态同步查看。"
+      },
+      {
+        "name": "RF Reflected Power",
+        "description": "由负载阻抗不匹配形成的反射功率指标。高反射需结合匹配位置、压力、气体和等离子状态判断。"
+      },
+      {
+        "name": "RF Status",
+        "description": "RF模块的Enable、Output、Limit、Protection和运行模式汇总，用于判断功率命令是否真正执行。"
+      }
+    ],
+    "components": [
+      "RF Generator",
+      "RF Cable",
+      "RF Controller",
+      "RF Network",
+      "Equipment Controller",
+      "RF Configuration"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-RF-0001",
+      "ETCH-RF-0004",
+      "ETCH-RF-0005",
+      "ETCH-RF-0007"
+    ],
+    "tags": [
+      "RF System",
+      "RF",
+      "Communication",
+      "Lost"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-RF-0007",
+    "vendorAlarmCode": "",
+    "nameEn": "RF Forward Power Low",
+    "nameCn": "RF正向功率过低",
+    "module": "RF System",
+    "subsystem": "RF Generator",
+    "severity": "Major",
+    "alarmType": "Process",
+    "description": "RF正向功率反馈持续低于Recipe设定或允许下限，说明发生器没有输出足够功率、输出被保护限制，或功率没有按预期传送/测量。它不同于高反射，二者需要同时查看。现场排查应同步查看Forward/Reflected Power、Generator保护、Match位置、Pressure和Gas状态，确认是RF源、传输/匹配路径还是动态Plasma负载先发生变化。",
+    "triggerCondition": "RF Enable有效后Forward Power未在时间窗内达到Setpoint允许带，或运行中持续跌落。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": true,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "Plasma密度或Bias能量不足，可能降低Etch Rate并改变Profile。",
+      "Plasma可能点不着、变弱或熄灭，触发后续Plasma报警。",
+      "Endpoint时间可能延长，Process Step超时。",
+      "当前Wafer需按低功率持续时间和RF通道进行风险评估。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "发生器进入功率限制或保护",
+        "description": "过温、过流、高反射或内部故障可能使Generator降额输出。",
+        "frequency": "High",
+        "component": "RF Generator",
+        "check": "检查Generator保护、Limit状态、冷却和Reflected Power，确认Setpoint是否被内部限制。"
+      },
+      {
+        "priority": 2,
+        "title": "RF Setpoint/Enable时序未正确下发",
+        "description": "Recipe通道、Remote控制或脉冲同步异常会造成命令低于预期。",
+        "frequency": "Medium",
+        "component": "RF Controller",
+        "check": "核对当前Source/Bias通道、Setpoint、Enable和Pulse Gate时序，与批准Recipe比较。"
+      },
+      {
+        "priority": 3,
+        "title": "Plasma未建立导致负载条件异常",
+        "description": "点火失败或压力/气体异常会使发生器无法稳定提升到目标。",
+        "frequency": "Low",
+        "component": "Plasma Load",
+        "check": "对齐Plasma Signal、Pressure、Gas Actual和Match状态，判断低功率是原因还是点火失败的结果。"
+      },
+      {
+        "priority": 4,
+        "title": "功率测量或传输路径异常",
+        "description": "Forward Sensor、校准、Cable或Connector问题会导致反馈偏低或实际传输不足。",
+        "frequency": "Low",
+        "component": "RF Transmission Path",
+        "check": "比较Generator内部读数、Match输入和工艺响应；RF硬件由授权人员在LOTO下检查。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在Plasma Ignition、RF Ramp、Main Etch或脉冲功率维持阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把RF Forward Power、RF Reflected Power、RF Status放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的RF Forward Power Low报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：发生器进入功率限制或保护",
+        "action": "检查Generator保护、Limit状态、冷却和Reflected Power，确认Setpoint是否被内部限制。 核对当前Source/Bias通道、Setpoint、Enable和Pulse Gate时序，与批准Recipe比较。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "RF Generator与RF Controller状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "RF Generator或RF Controller出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "对齐Plasma Signal、Pressure、Gas Actual和Match状态，判断低功率是原因还是点火失败的结果。 比较Generator内部读数、Match输入和工艺响应；RF硬件由授权人员在LOTO下检查。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Plasma Load、RF Transmission Path及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：Forward Power在各批准Step准确跟随Setpoint，Reflected Power和Match位置正常，Plasma/OES与工艺结果稳定",
+        "normalResult": "Forward Power在各批准Step准确跟随Setpoint，Reflected Power和Match位置正常，Plasma/OES与工艺结果稳定，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "确认发生器未处于Limit、Setpoint/通道正确且Plasma条件正常后按SOP复位；仍低功率时停止跑片并升级。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认Forward Power在各批准Step准确跟随Setpoint，Reflected Power和Match位置正常，Plasma/OES与工艺结果稳定。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "RF Forward Power",
+        "description": "RF发生器向负载侧输出的正向功率。应与设定值、反射功率、点火时序和脉冲状态同步查看。"
+      },
+      {
+        "name": "RF Reflected Power",
+        "description": "由负载阻抗不匹配形成的反射功率指标。高反射需结合匹配位置、压力、气体和等离子状态判断。"
+      },
+      {
+        "name": "RF Status",
+        "description": "RF模块的Enable、Output、Limit、Protection和运行模式汇总，用于判断功率命令是否真正执行。"
+      }
+    ],
+    "components": [
+      "RF Generator",
+      "RF Cable",
+      "RF Controller",
+      "Plasma Load",
+      "RF Transmission Path"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-RF-0001",
+      "ETCH-RF-0004",
+      "ETCH-RF-0005",
+      "ETCH-RF-0006"
+    ],
+    "tags": [
+      "RF System",
+      "RF",
+      "Forward",
+      "Power"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-RF-0008",
+    "vendorAlarmCode": "",
+    "nameEn": "RF Output Unstable",
+    "nameCn": "RF输出不稳定",
+    "module": "RF System",
+    "subsystem": "RF Generator",
+    "severity": "Major",
+    "alarmType": "Process",
+    "description": "RF输出在要求恒定或按指定脉冲变化时出现超出允许范围的波动。波动可能来自发生器控制、动态Plasma负载、Match追踪、压力/气体扰动或测量采样。现场排查应同步查看Forward/Reflected Power、Generator保护、Match位置、Pressure和Gas状态，确认是RF源、传输/匹配路径还是动态Plasma负载先发生变化。",
+    "triggerCondition": "Forward/Delivered Power的波动幅度、重复性或稳定时间超过设备在当前Step配置的条件。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": true,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "Plasma密度与离子能量波动，可能造成Etch Rate、CD和Uniformity不稳定。",
+      "Match会持续追踪阻抗变化，可能伴随反射功率和位置振荡。",
+      "OES/Endpoint信号可能随功率波动，影响终点判定。",
+      "严重波动会触发Generator保护或Process Abort。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "Plasma负载本身不稳定",
+        "description": "Pressure、Gas、Chamber Condition或点火状态波动会实时改变阻抗。",
+        "frequency": "High",
+        "component": "Plasma Load",
+        "check": "对齐RF、Pressure、Gas Actual、OES和Plasma Signal，识别是否工艺侧信号先波动。"
+      },
+      {
+        "priority": 2,
+        "title": "Matching Network持续搜寻或振荡",
+        "description": "Tune/Load调节迟滞、接近极限或脉冲同步不良会造成输出反复变化。",
+        "frequency": "Medium",
+        "component": "Matching Network",
+        "check": "检查Match Status、Tune/Load Position和Reflected Power是否与Forward波动同频。"
+      },
+      {
+        "priority": 3,
+        "title": "发生器控制或冷却状态异常",
+        "description": "内部调节、供电或温度问题可能造成输出不稳。",
+        "frequency": "Low",
+        "component": "RF Generator",
+        "check": "查看Generator诊断、温度、Limit状态和在稳定假负载/批准测试下的表现。"
+      },
+      {
+        "priority": 4,
+        "title": "Setpoint、Pulse Gate或测量采样异常",
+        "description": "控制命令抖动、同步丢失或采样混叠可显示为不稳定。",
+        "frequency": "Low",
+        "component": "RF Controller",
+        "check": "核对Setpoint时间序列、Pulse频率/占空和采样设置，不现场修改未经验证的控制参数。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在RF Ramp、脉冲切换、主工艺或Chamber Clean的功率维持阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把RF Forward Power、RF Reflected Power、RF Status放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的RF Output Unstable报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：Plasma负载本身不稳定",
+        "action": "对齐RF、Pressure、Gas Actual、OES和Plasma Signal，识别是否工艺侧信号先波动。 检查Match Status、Tune/Load Position和Reflected Power是否与Forward波动同频。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Plasma Load与Matching Network状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Plasma Load或Matching Network出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "查看Generator诊断、温度、Limit状态和在稳定假负载/批准测试下的表现。 核对Setpoint时间序列、Pulse频率/占空和采样设置，不现场修改未经验证的控制参数。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "RF Generator、RF Controller及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：RF输出按Setpoint稳定或可重复脉冲，Match/Reflected Power、Pressure、Gas和OES无相关异常，Qualification通过",
+        "normalResult": "RF输出按Setpoint稳定或可重复脉冲，Match/Reflected Power、Pressure、Gas和OES无相关异常，Qualification通过，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "先处理最先出现的Pressure/Gas/Match或控制异常；不要用放宽功率波动阈值恢复生产。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认RF输出按Setpoint稳定或可重复脉冲，Match/Reflected Power、Pressure、Gas和OES无相关异常，Qualification通过。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "RF Forward Power",
+        "description": "RF发生器向负载侧输出的正向功率。应与设定值、反射功率、点火时序和脉冲状态同步查看。"
+      },
+      {
+        "name": "RF Reflected Power",
+        "description": "由负载阻抗不匹配形成的反射功率指标。高反射需结合匹配位置、压力、气体和等离子状态判断。"
+      },
+      {
+        "name": "RF Status",
+        "description": "RF模块的Enable、Output、Limit、Protection和运行模式汇总，用于判断功率命令是否真正执行。"
+      }
+    ],
+    "components": [
+      "RF Generator",
+      "RF Cable",
+      "RF Controller",
+      "Plasma Load",
+      "Matching Network"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-RF-0001",
+      "ETCH-RF-0004",
+      "ETCH-RF-0005",
+      "ETCH-RF-0006"
+    ],
+    "tags": [
+      "RF System",
+      "RF",
+      "Output",
+      "Unstable"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  }
+]

@@ -1,0 +1,1025 @@
+[
+  {
+    "id": "ETCH-ESC-0001",
+    "vendorAlarmCode": "",
+    "nameEn": "ESC Clamp Failure",
+    "nameCn": "ESC夹持失败",
+    "module": "ESC",
+    "subsystem": "ESC Power Supply",
+    "severity": "Major",
+    "alarmType": "Equipment",
+    "description": "设备发出ESC夹持命令后，没有在规定时间内建立可信的夹持状态。ESC夹持通常通过高压输出、电流/漏电流响应、时序和晶圆在位信息综合判断，报警不一定意味着晶圆已经完全松脱。现场排查应联合分析ESC Voltage、Current、Leakage、Clamp Status、Wafer位置和He密封表现；高压回路只允许授权人员在断能、放电和LOTO后处理。",
+    "triggerCondition": "Clamp命令有效后，ESC Voltage/Current或Clamp Status未在允许时间内达到设备配置条件。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "晶圆与ESC接触及热耦合不可靠，背氦可能无法稳定建立。",
+      "晶圆可能偏心、翘曲或在后续传片时发生位置风险。",
+      "温度控制和Etch Uniformity可能异常，设备通常禁止RF/Process。",
+      "涉及ESC高压，禁止带电检查、绕过Clamp判定或强制背氦。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "晶圆没有正确落在ESC中心",
+        "description": "偏心、翘曲、颗粒或末端执行器放片偏差会使接触和夹持电气特征异常。",
+        "frequency": "High",
+        "component": "Wafer Position",
+        "check": "核对Wafer Presence、Robot Place结果、Centering和背氦分区响应；晶圆位置不确定时停止自动动作。"
+      },
+      {
+        "priority": 2,
+        "title": "ESC表面污染或颗粒造成间隙",
+        "description": "聚合物、颗粒或表面损伤会降低有效接触面积并改变夹持响应。",
+        "frequency": "Medium",
+        "component": "ESC Surface",
+        "check": "比较PM/Chamber Clean记录、He Flow和Clamp电流趋势，由授权人员在安全开腔条件下检查。"
+      },
+      {
+        "priority": 3,
+        "title": "ESC高压电源未正确输出",
+        "description": "Power Supply未Ready、Voltage反馈不足或输出被内部保护限制会导致夹持失败。",
+        "frequency": "Low",
+        "component": "ESC Power Supply",
+        "check": "检查ESC Ready、Voltage Setpoint/Actual、Current和首发电源故障；禁止打开高压电源内部。"
+      },
+      {
+        "priority": 4,
+        "title": "夹持电流/状态检测链异常",
+        "description": "电流传感器、漏电监测、线缆或控制逻辑异常可能让实际夹持无法被确认。",
+        "frequency": "Low",
+        "component": "Clamp Monitor",
+        "check": "对齐Voltage、Current、Leakage和Clamp Status，检查信号是否冻结、跳变或与He密封表现矛盾。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在晶圆放置完成后的ESC Clamp与背氦建立前阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把ESC Voltage、ESC Current、Clamp Status放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的ESC Clamp Failure报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：晶圆没有正确落在ESC中心",
+        "action": "核对Wafer Presence、Robot Place结果、Centering和背氦分区响应；晶圆位置不确定时停止自动动作。 比较PM/Chamber Clean记录、He Flow和Clamp电流趋势，由授权人员在安全开腔条件下检查。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Wafer Position与ESC Surface状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Wafer Position或ESC Surface出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "检查ESC Ready、Voltage Setpoint/Actual、Current和首发电源故障；禁止打开高压电源内部。 对齐Voltage、Current、Leakage和Clamp Status，检查信号是否冻结、跳变或与He密封表现矛盾。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "ESC Power Supply、Clamp Monitor及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：多次Dummy夹持均在正常时间内完成，Voltage/Current/Leakage响应可重复，He Pressure/Flow与晶圆居中状态正常",
+        "normalResult": "多次Dummy夹持均在正常时间内完成，Voltage/Current/Leakage响应可重复，He Pressure/Flow与晶圆居中状态正常，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "保持RF和背氦关闭，确认晶圆位置与ESC电源状态；仅按SOP执行受控解吸/重新放片或夹持验证，复发时停止Production。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认多次Dummy夹持均在正常时间内完成，Voltage/Current/Leakage响应可重复，He Pressure/Flow与晶圆居中状态正常。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "ESC Voltage",
+        "description": "静电卡盘夹持电压的命令或反馈。高压系统只允许授权人员按SOP处理，禁止带电检查。"
+      },
+      {
+        "name": "ESC Current",
+        "description": "ESC电源输出电流。瞬态与持续高电流含义不同，应结合电压、漏电流、晶圆状态和报警时间窗分析。"
+      },
+      {
+        "name": "Clamp Status",
+        "description": "控制器根据电压、电流、顺序和传感反馈得出的晶圆夹持状态，不一定等同于真实机械位置。"
+      }
+    ],
+    "components": [
+      "ESC Power Supply",
+      "Electrostatic Chuck",
+      "Wafer Sensor",
+      "Wafer Position",
+      "ESC Surface",
+      "Clamp Monitor"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-RF-0004",
+      "ETCH-MATCH-0001",
+      "ETCH-PLASMA-0001"
+    ],
+    "tags": [
+      "ESC",
+      "ESC",
+      "Clamp",
+      "Failure"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-ESC-0002",
+    "vendorAlarmCode": "",
+    "nameEn": "ESC De-clamp Failure",
+    "nameCn": "ESC解吸失败",
+    "module": "ESC",
+    "subsystem": "Electrostatic Chuck",
+    "severity": "Major",
+    "alarmType": "Equipment",
+    "description": "工艺结束后，设备执行ESC解吸序列，但在规定时间内无法确认静电吸附已经安全释放。即使高压命令降为零，晶圆表面和ESC仍可能存在残余电荷，因此不能直接命令Robot取片。现场排查应联合分析ESC Voltage、Current、Leakage、Clamp Status、Wafer位置和He密封表现；高压回路只允许授权人员在断能、放电和LOTO后处理。",
+    "triggerCondition": "De-clamp命令、反向/消电序列或等待时间完成后，Clamp Status、电流或晶圆释放条件仍未满足。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "机械手强行取片可能造成晶圆滑移、破片、ESC表面损伤或Robot过载。",
+      "Wafer会滞留在Chamber，影响后续传片和Cycle Time。",
+      "重复施加解吸动作可能使电气状态更复杂。",
+      "必须确认RF关闭、背氦释放和残余电荷条件，禁止强制取片。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "残余静电荷未充分消散",
+        "description": "介质材料、工艺历史、晶圆背面状态和解吸等待不足会延长释放时间。",
+        "frequency": "High",
+        "component": "ESC",
+        "check": "查看De-clamp波形、等待时间、ESC Current和历史同类Wafer表现，不未经批准改解吸参数。"
+      },
+      {
+        "priority": 2,
+        "title": "背氦压力尚未完全释放",
+        "description": "He Valve、排气路径或压力反馈异常会使晶圆仍受到背压。",
+        "frequency": "Medium",
+        "component": "Backside Helium",
+        "check": "确认He Setpoint为零、He Pressure/Flow下降且阀反馈正确，再评估晶圆释放。"
+      },
+      {
+        "priority": 3,
+        "title": "晶圆粘附、翘曲或表面污染",
+        "description": "聚合物、热应力、颗粒或晶圆背面状态会增加物理粘附。",
+        "frequency": "Low",
+        "component": "Wafer and ESC Surface",
+        "check": "比较Chuck Temperature、Recipe、Wafer类型和PM记录；位置不确定时停止Robot动作并升级。"
+      },
+      {
+        "priority": 4,
+        "title": "Clamp Status/电流检测异常",
+        "description": "传感器漂移、信号冻结或控制状态机未更新会造成假De-clamp Failure。",
+        "frequency": "Low",
+        "component": "Clamp Monitor",
+        "check": "交叉比较Voltage、Current、Leakage、He状态和Robot取片许可，不绕过判定。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在RF关闭、背氦释放后的ESC De-clamp与Robot取片准备阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把ESC Voltage、ESC Current、ESC Temperature放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的ESC De-clamp Failure报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：残余静电荷未充分消散",
+        "action": "查看De-clamp波形、等待时间、ESC Current和历史同类Wafer表现，不未经批准改解吸参数。 确认He Setpoint为零、He Pressure/Flow下降且阀反馈正确，再评估晶圆释放。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "ESC与Backside Helium状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "ESC或Backside Helium出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "比较Chuck Temperature、Recipe、Wafer类型和PM记录；位置不确定时停止Robot动作并升级。 交叉比较Voltage、Current、Leakage、He状态和Robot取片许可，不绕过判定。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Wafer and ESC Surface、Clamp Monitor及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：批准的Dummy Wafer多次解吸均在正常时间内完成，He压力归零、Clamp反馈一致且Robot取片无异常阻力或偏移",
+        "normalResult": "批准的Dummy Wafer多次解吸均在正常时间内完成，He压力归零、Clamp反馈一致且Robot取片无异常阻力或偏移，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "保持Robot停止，按厂内ESC De-clamp等待和残余电荷SOP处理；未经授权不得手动撬片、强制Robot取片或修改高压波形。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认批准的Dummy Wafer多次解吸均在正常时间内完成，He压力归零、Clamp反馈一致且Robot取片无异常阻力或偏移。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "ESC Voltage",
+        "description": "静电卡盘夹持电压的命令或反馈。高压系统只允许授权人员按SOP处理，禁止带电检查。"
+      },
+      {
+        "name": "ESC Current",
+        "description": "ESC电源输出电流。瞬态与持续高电流含义不同，应结合电压、漏电流、晶圆状态和报警时间窗分析。"
+      },
+      {
+        "name": "ESC Temperature",
+        "description": "ESC温度反馈，反映Chiller、He背面冷却、工艺热负载和传感器状态的综合结果。"
+      }
+    ],
+    "components": [
+      "Electrostatic Chuck",
+      "ESC Power Supply",
+      "Wafer Sensor",
+      "ESC",
+      "Backside Helium",
+      "Wafer and ESC Surface",
+      "Clamp Monitor"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-ESC-0001",
+      "ETCH-ESC-0003",
+      "ETCH-ESC-0004",
+      "ETCH-ESC-0005"
+    ],
+    "tags": [
+      "ESC",
+      "ESC",
+      "De-clamp",
+      "Failure"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-ESC-0003",
+    "vendorAlarmCode": "",
+    "nameEn": "ESC Voltage High",
+    "nameCn": "ESC电压过高",
+    "module": "ESC",
+    "subsystem": "Electrostatic Chuck",
+    "severity": "Critical",
+    "alarmType": "Safety",
+    "description": "ESC高压输出反馈高于设备在当前夹持阶段允许的上限。可能是命令/配置错误、电源调节失控、反馈测量异常，或电源在补偿异常负载时进入不正常状态。现场排查应联合分析ESC Voltage、Current、Leakage、Clamp Status、Wafer位置和He密封表现；高压回路只允许授权人员在断能、放电和LOTO后处理。",
+    "triggerCondition": "ESC Voltage Actual超过高限并持续达到报警时间，或Actual与Setpoint的正偏差超出允许范围。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Equipment stops or process aborts",
+    "processAbort": true,
+    "waferRisk": "High",
+    "safetyRisk": "High",
+    "symptoms": [
+      "可能增加绝缘应力、漏电流和晶圆充电/损伤风险。",
+      "ESC电源会保护关断，导致Clamp失效和Process Abort。",
+      "背氦与温度控制可能随夹持状态丢失而异常。",
+      "这是高压事件，禁止带电测量、拆机或通过提高保护阈值继续运行。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "ESC Setpoint或Recipe通道配置错误",
+        "description": "错误电压、极性、阶段或晶圆类型配置可能生成过高命令。",
+        "frequency": "High",
+        "component": "ESC Configuration",
+        "check": "核对批准Recipe、Clamp阶段、Setpoint和极性，不在现场自行修改高压参数。"
+      },
+      {
+        "priority": 2,
+        "title": "ESC电源调节或反馈故障",
+        "description": "高压电源控制回路异常可能使Actual偏离Setpoint。",
+        "frequency": "Medium",
+        "component": "ESC Power Supply",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：检查Power Supply首发故障、Setpoint/Actual、输出状态和上电历史，由高压授权人员处理。"
+      },
+      {
+        "priority": 3,
+        "title": "电压测量/缩放或通信异常",
+        "description": "反馈传感、PLC换算、单位或通信冻结会显示假高。",
+        "frequency": "Low",
+        "component": "Voltage Monitor",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：比较电源本地诊断与设备侧反馈、时间戳和其他电气参数，确认读数可信。"
+      },
+      {
+        "priority": 4,
+        "title": "ESC/线缆负载状态异常",
+        "description": "连接、绝缘或负载变化可能触发电源异常调节和保护。",
+        "frequency": "Low",
+        "component": "ESC HV Path",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：保持断能并执行LOTO，由授权人员按SOP检查外部高压路径；禁止自行打开电源或腔体。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在ESC夹持电压Ramp、保持或解吸波形阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Medium"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把ESC Voltage、ESC Current、ESC Temperature放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的ESC Voltage High报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：ESC Setpoint或Recipe通道配置错误",
+        "action": "核对批准Recipe、Clamp阶段、Setpoint和极性，不在现场自行修改高压参数。 检查Power Supply首发故障、Setpoint/Actual、输出状态和上电历史，由高压授权人员处理。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "ESC Configuration与ESC Power Supply状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "ESC Configuration或ESC Power Supply出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "比较电源本地诊断与设备侧反馈、时间戳和其他电气参数，确认读数可信。 保持断能并执行LOTO，由授权人员按SOP检查外部高压路径；禁止自行打开电源或腔体。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Voltage Monitor、ESC HV Path及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：ESC Voltage准确跟随批准Setpoint且无过冲，Current/Leakage与Clamp/He表现正常，Dummy和Qualification通过",
+        "normalResult": "ESC Voltage准确跟随批准Setpoint且无过冲，Current/Leakage与Clamp/He表现正常，Dummy和Qualification通过，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "High"
+      }
+    ],
+    "recoverySuggestions": [
+      "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+      "不要绕过Interlock、屏蔽探测器、强制执行机构动作，或在未确认能量与危险介质状态时开腔。",
+      "记录Alarm时间、Wafer位置、Recipe Step、关键参数和现场可见状态，等待厂内授权响应人员接管。",
+      "立即撤销高压并保持设备非生产状态；只有高压电源、配置与绝缘路径由授权人员确认后才能进行受控验证。",
+      "只有在风险源解除、联锁链验证正常并完成厂内规定的ESC Voltage准确跟随批准Setpoint且无过冲，Current/Leakage与Clamp/He表现正常，Dummy和Qualification通过后，才可评估恢复生产。"
+    ],
+    "parameters": [
+      {
+        "name": "ESC Voltage",
+        "description": "静电卡盘夹持电压的命令或反馈。高压系统只允许授权人员按SOP处理，禁止带电检查。"
+      },
+      {
+        "name": "ESC Current",
+        "description": "ESC电源输出电流。瞬态与持续高电流含义不同，应结合电压、漏电流、晶圆状态和报警时间窗分析。"
+      },
+      {
+        "name": "ESC Temperature",
+        "description": "ESC温度反馈，反映Chiller、He背面冷却、工艺热负载和传感器状态的综合结果。"
+      }
+    ],
+    "components": [
+      "Electrostatic Chuck",
+      "ESC Power Supply",
+      "Wafer Sensor",
+      "ESC Configuration",
+      "Voltage Monitor",
+      "ESC HV Path"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-ESC-0001",
+      "ETCH-ESC-0002",
+      "ETCH-ESC-0004",
+      "ETCH-ESC-0005"
+    ],
+    "tags": [
+      "ESC",
+      "ESC",
+      "Voltage",
+      "High"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-ESC-0004",
+    "vendorAlarmCode": "",
+    "nameEn": "ESC Current High",
+    "nameCn": "ESC电流过高",
+    "module": "ESC",
+    "subsystem": "Electrostatic Chuck",
+    "severity": "Critical",
+    "alarmType": "Safety",
+    "description": "ESC输出电流高于当前夹持阶段允许范围。短时充电电流与持续高电流的意义不同；持续高电流常提示泄漏、绝缘异常、晶圆/ESC表面状态或电源故障。现场排查应联合分析ESC Voltage、Current、Leakage、Clamp Status、Wafer位置和He密封表现；高压回路只允许授权人员在断能、放电和LOTO后处理。",
+    "triggerCondition": "ESC Current在Ramp或保持阶段超过配置上限，或充电瞬态没有在允许时间内衰减。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Equipment stops or process aborts",
+    "processAbort": true,
+    "waferRisk": "High",
+    "safetyRisk": "High",
+    "symptoms": [
+      "ESC电源可能保护关断，夹持与背氦冷却中断。",
+      "存在晶圆充电、局部放电、绝缘损伤或ESC寿命风险。",
+      "Process Abort并需要评估当前Wafer与Chamber状态。",
+      "禁止通过延长电流容忍时间或带电检查来恢复。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "ESC表面污染、潮气或导电残留",
+        "description": "表面导电路径会增加夹持期间的持续电流。",
+        "frequency": "High",
+        "component": "ESC Surface",
+        "check": "核对Vent/PM、Chamber湿度暴露、Clean和电流趋势，由授权人员在安全条件下检查表面。"
+      },
+      {
+        "priority": 2,
+        "title": "晶圆破损、背面污染或位置异常",
+        "description": "裂片、导电背面残留或偏心可能形成异常电流路径。",
+        "frequency": "Medium",
+        "component": "Wafer",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：确认Wafer Presence、Robot Place、He泄漏和光学/过程证据；疑似破片时按Broken Wafer SOP处理。"
+      },
+      {
+        "priority": 3,
+        "title": "高压线缆/连接或绝缘劣化",
+        "description": "Cable、Feedthrough或Connector绝缘问题会产生持续高电流。",
+        "frequency": "Low",
+        "component": "ESC HV Path",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：断能并LOTO后由高压授权人员检查，禁止打开高压电源内部或带电触碰连接。"
+      },
+      {
+        "priority": 4,
+        "title": "电流测量或ESC电源故障",
+        "description": "Current Sensor漂移、电源内部故障或控制板异常可产生假高/真实过流。",
+        "frequency": "Low",
+        "component": "ESC Power Supply",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：比较Current、Leakage、Voltage和电源诊断，确认异常是否在无Wafer/批准测试条件下复现。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在ESC Voltage Ramp、Clamp保持或De-clamp阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Medium"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把ESC Voltage、ESC Current、ESC Temperature放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的ESC Current High报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：ESC表面污染、潮气或导电残留",
+        "action": "核对Vent/PM、Chamber湿度暴露、Clean和电流趋势，由授权人员在安全条件下检查表面。 确认Wafer Presence、Robot Place、He泄漏和光学/过程证据；疑似破片时按Broken Wafer SOP处理。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "ESC Surface与Wafer状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "ESC Surface或Wafer出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "断能并LOTO后由高压授权人员检查，禁止打开高压电源内部或带电触碰连接。 比较Current、Leakage、Voltage和电源诊断，确认异常是否在无Wafer/批准测试条件下复现。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "ESC HV Path、ESC Power Supply及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：充电瞬态按历史基线衰减，保持电流和Leakage稳定，Clamp/He/温度正常且Qualification通过",
+        "normalResult": "充电瞬态按历史基线衰减，保持电流和Leakage稳定，Clamp/He/温度正常且Qualification通过，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "High"
+      }
+    ],
+    "recoverySuggestions": [
+      "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+      "不要绕过Interlock、屏蔽探测器、强制执行机构动作，或在未确认能量与危险介质状态时开腔。",
+      "记录Alarm时间、Wafer位置、Recipe Step、关键参数和现场可见状态，等待厂内授权响应人员接管。",
+      "保持高压关闭，保存Voltage/Current/Leakage波形并确认Wafer状态；原因未验证前不得重新施加高压。",
+      "只有在风险源解除、联锁链验证正常并完成厂内规定的充电瞬态按历史基线衰减，保持电流和Leakage稳定，Clamp/He/温度正常且Qualification通过后，才可评估恢复生产。"
+    ],
+    "parameters": [
+      {
+        "name": "ESC Voltage",
+        "description": "静电卡盘夹持电压的命令或反馈。高压系统只允许授权人员按SOP处理，禁止带电检查。"
+      },
+      {
+        "name": "ESC Current",
+        "description": "ESC电源输出电流。瞬态与持续高电流含义不同，应结合电压、漏电流、晶圆状态和报警时间窗分析。"
+      },
+      {
+        "name": "ESC Temperature",
+        "description": "ESC温度反馈，反映Chiller、He背面冷却、工艺热负载和传感器状态的综合结果。"
+      }
+    ],
+    "components": [
+      "Electrostatic Chuck",
+      "ESC Power Supply",
+      "Wafer Sensor",
+      "ESC Surface",
+      "Wafer",
+      "ESC HV Path"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-ESC-0001",
+      "ETCH-ESC-0002",
+      "ETCH-ESC-0003",
+      "ETCH-ESC-0005"
+    ],
+    "tags": [
+      "ESC",
+      "ESC",
+      "Current",
+      "High"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-ESC-0005",
+    "vendorAlarmCode": "",
+    "nameEn": "ESC Leakage Current High",
+    "nameCn": "ESC漏电流过高",
+    "module": "ESC",
+    "subsystem": "Electrostatic Chuck",
+    "severity": "Critical",
+    "alarmType": "Safety",
+    "description": "ESC高压回路的漏电流持续高于允许范围，表示电荷通过非预期路径泄放，或漏电监测本身不可信。它比总电流报警更直接指向绝缘、表面状态、晶圆破损或潮气问题。现场排查应联合分析ESC Voltage、Current、Leakage、Clamp Status、Wafer位置和He密封表现；高压回路只允许授权人员在断能、放电和LOTO后处理。",
+    "triggerCondition": "ESC Leakage Current在夹持保持或指定测试阶段超过上限并持续达到报警时间。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Equipment stops or process aborts",
+    "processAbort": true,
+    "waferRisk": "High",
+    "safetyRisk": "High",
+    "symptoms": [
+      "夹持力和稳定性可能下降，背氦压力/流量异常。",
+      "绝缘继续劣化可能发展为Arc、过流或电源保护。",
+      "晶圆和ESC表面存在潜在损伤风险。",
+      "高压系统必须保持断能，由授权人员按LOTO处理。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "ESC表面污染或潮气形成泄漏路径",
+        "description": "聚合物、盐类、残留物或Vent后潮气会降低表面绝缘。",
+        "frequency": "High",
+        "component": "ESC Surface",
+        "check": "核对PM/Vent、Clean、Seasoning和Leakage随时间/温度变化，由授权人员检查。"
+      },
+      {
+        "priority": 2,
+        "title": "晶圆裂纹、背面导电污染或贴合异常",
+        "description": "Wafer状态会改变高压场和电流路径。",
+        "frequency": "Medium",
+        "component": "Wafer",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：结合Wafer来源、Robot/He异常、Current波形和后续检查流程判断，不在腔体状态未明时开腔。"
+      },
+      {
+        "priority": 3,
+        "title": "高压Feedthrough、Cable或Connector绝缘劣化",
+        "description": "绝缘老化、污染或连接损伤可能产生对地泄漏。",
+        "frequency": "Low",
+        "component": "ESC HV Path",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：断能、放电并LOTO后由高压授权人员检查外部路径，禁止带电测量。"
+      },
+      {
+        "priority": 4,
+        "title": "Leakage Monitor零点/量程异常",
+        "description": "传感器、放大器或PLC缩放问题可能产生假高读数。",
+        "frequency": "Low",
+        "component": "Leakage Monitor",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：比较电源本地与设备反馈、无负载基线和重复性，由高级EE/Vendor确认测量链。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在晶圆夹持保持、RF工艺或专用Leakage Check阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Medium"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把ESC Voltage、ESC Current、ESC Temperature放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的ESC Leakage Current High报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：ESC表面污染或潮气形成泄漏路径",
+        "action": "核对PM/Vent、Clean、Seasoning和Leakage随时间/温度变化，由授权人员检查。 结合Wafer来源、Robot/He异常、Current波形和后续检查流程判断，不在腔体状态未明时开腔。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "ESC Surface与Wafer状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "ESC Surface或Wafer出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "断能、放电并LOTO后由高压授权人员检查外部路径，禁止带电测量。 比较电源本地与设备反馈、无负载基线和重复性，由高级EE/Vendor确认测量链。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "ESC HV Path、Leakage Monitor及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：Leakage在批准测试与完整Recipe中稳定低于历史上限，Voltage/Current、He密封和Wafer结果正常",
+        "normalResult": "Leakage在批准测试与完整Recipe中稳定低于历史上限，Voltage/Current、He密封和Wafer结果正常，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "High"
+      }
+    ],
+    "recoverySuggestions": [
+      "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+      "不要绕过Interlock、屏蔽探测器、强制执行机构动作，或在未确认能量与危险介质状态时开腔。",
+      "记录Alarm时间、Wafer位置、Recipe Step、关键参数和现场可见状态，等待厂内授权响应人员接管。",
+      "立即关闭ESC高压，按厂内放电等待和LOTO流程处理；不要通过降低监测灵敏度或忽略Leakage恢复生产。",
+      "只有在风险源解除、联锁链验证正常并完成厂内规定的Leakage在批准测试与完整Recipe中稳定低于历史上限，Voltage/Current、He密封和Wafer结果正常后，才可评估恢复生产。"
+    ],
+    "parameters": [
+      {
+        "name": "ESC Voltage",
+        "description": "静电卡盘夹持电压的命令或反馈。高压系统只允许授权人员按SOP处理，禁止带电检查。"
+      },
+      {
+        "name": "ESC Current",
+        "description": "ESC电源输出电流。瞬态与持续高电流含义不同，应结合电压、漏电流、晶圆状态和报警时间窗分析。"
+      },
+      {
+        "name": "ESC Temperature",
+        "description": "ESC温度反馈，反映Chiller、He背面冷却、工艺热负载和传感器状态的综合结果。"
+      }
+    ],
+    "components": [
+      "Electrostatic Chuck",
+      "ESC Power Supply",
+      "Wafer Sensor",
+      "ESC Surface",
+      "Wafer",
+      "ESC HV Path",
+      "Leakage Monitor"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-ESC-0001",
+      "ETCH-ESC-0002",
+      "ETCH-ESC-0003",
+      "ETCH-ESC-0004"
+    ],
+    "tags": [
+      "ESC",
+      "ESC",
+      "Leakage",
+      "Current"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-ESC-0006",
+    "vendorAlarmCode": "",
+    "nameEn": "ESC Power Supply Fault",
+    "nameCn": "ESC电源故障",
+    "module": "ESC",
+    "subsystem": "Electrostatic Chuck",
+    "severity": "Major",
+    "alarmType": "Equipment",
+    "description": "ESC高压电源报告内部故障或无法满足Ready/输出控制要求。该报警是电源内部诊断的汇总结果，应优先读取首发故障、温度、供电和输出历史。现场排查应联合分析ESC Voltage、Current、Leakage、Clamp Status、Wafer位置和He密封表现；高压回路只允许授权人员在断能、放电和LOTO后处理。",
+    "triggerCondition": "ESC Power Supply内部Fault有效、Ready丢失、输出自检失败或与设备控制器通信异常。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "晶圆无法夹持或夹持中断，RF/Process被禁止。",
+      "若工艺中故障，背氦和热控制会失效，当前Wafer风险升高。",
+      "可能伴随Voltage High、Current High或Leakage报警。",
+      "禁止打开高压电源、带电维修或绕过Ready。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "高压电源内部保护或器件故障",
+        "description": "过温、过流、过压或内部自检失败会触发Fault。",
+        "frequency": "High",
+        "component": "ESC Power Supply",
+        "check": "记录本地首发故障、温度、运行时间和保护历史，不连续清除故障。"
+      },
+      {
+        "priority": 2,
+        "title": "冷却、交流/直流供电或接地条件异常",
+        "description": "厂务或输入电源问题会造成电源无法Ready。",
+        "frequency": "Medium",
+        "component": "Power and Cooling",
+        "check": "检查供电、Cooling、Ground和Facility报警，确认是否影响其他高功率模块。"
+      },
+      {
+        "priority": 3,
+        "title": "ESC负载或高压路径异常触发保护",
+        "description": "Cable、Feedthrough、ESC或Wafer状态异常会让正常电源进入保护。",
+        "frequency": "Low",
+        "component": "ESC HV Path",
+        "check": "对齐Fault与Voltage/Current/Leakage，并由授权人员在断能LOTO后检查。"
+      },
+      {
+        "priority": 4,
+        "title": "通信、Remote/Local或控制配置异常",
+        "description": "电源本地正常但模式/通信不正确，会表现为设备侧Fault/Not Ready。",
+        "frequency": "Low",
+        "component": "ESC Controller",
+        "check": "比较本地面板、Remote状态、心跳与批准配置，按变更流程恢复。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在设备初始化、Clamp前自检或ESC高压输出期间的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把ESC Voltage、ESC Current、ESC Temperature放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的ESC Power Supply Fault报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：高压电源内部保护或器件故障",
+        "action": "记录本地首发故障、温度、运行时间和保护历史，不连续清除故障。 检查供电、Cooling、Ground和Facility报警，确认是否影响其他高功率模块。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "ESC Power Supply与Power and Cooling状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "ESC Power Supply或Power and Cooling出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "对齐Fault与Voltage/Current/Leakage，并由授权人员在断能LOTO后检查。 比较本地面板、Remote状态、心跳与批准配置，按变更流程恢复。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "ESC HV Path、ESC Controller及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：电源持续Ready、首发Fault不复现，Voltage/Current/Leakage准确响应，Dummy/Qualification夹持和温控正常",
+        "normalResult": "电源持续Ready、首发Fault不复现，Voltage/Current/Leakage准确响应，Dummy/Qualification夹持和温控正常，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "撤销高压并执行规定放电等待；由高压授权人员确认电源与负载后按SOP复位一次，复发即停止使用。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认电源持续Ready、首发Fault不复现，Voltage/Current/Leakage准确响应，Dummy/Qualification夹持和温控正常。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "ESC Voltage",
+        "description": "静电卡盘夹持电压的命令或反馈。高压系统只允许授权人员按SOP处理，禁止带电检查。"
+      },
+      {
+        "name": "ESC Current",
+        "description": "ESC电源输出电流。瞬态与持续高电流含义不同，应结合电压、漏电流、晶圆状态和报警时间窗分析。"
+      },
+      {
+        "name": "ESC Temperature",
+        "description": "ESC温度反馈，反映Chiller、He背面冷却、工艺热负载和传感器状态的综合结果。"
+      }
+    ],
+    "components": [
+      "Electrostatic Chuck",
+      "ESC Power Supply",
+      "Wafer Sensor",
+      "Power and Cooling",
+      "ESC HV Path",
+      "ESC Controller"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-ESC-0001",
+      "ETCH-ESC-0002",
+      "ETCH-ESC-0003",
+      "ETCH-ESC-0004"
+    ],
+    "tags": [
+      "ESC",
+      "ESC",
+      "Power",
+      "Supply"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-ESC-0007",
+    "vendorAlarmCode": "",
+    "nameEn": "Wafer Clamp Status Error",
+    "nameCn": "晶圆夹持状态异常",
+    "module": "ESC",
+    "subsystem": "Electrostatic Chuck",
+    "severity": "Major",
+    "alarmType": "Equipment",
+    "description": "控制系统根据ESC电气反馈、晶圆存在、背氦密封或状态机信息，判断当前晶圆夹持状态与命令不一致。它可能发生在Clamp、Process或De-clamp任何阶段。现场排查应联合分析ESC Voltage、Current、Leakage、Clamp Status、Wafer位置和He密封表现；高压回路只允许授权人员在断能、放电和LOTO后处理。",
+    "triggerCondition": "Clamp Command与Clamp Status矛盾，或Voltage/Current/He反馈组合不满足设备定义的夹持状态。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "设备无法确认晶圆是否安全固定，禁止RF、背氦或Robot动作。",
+      "若工艺中状态丢失，可能出现Wafer位移和温度失控风险。",
+      "若解吸后状态仍显示夹持，机械手取片被禁止。",
+      "强制传片可能导致破片或ESC损伤。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "晶圆位置、贴合或表面状态异常",
+        "description": "偏心、颗粒、翘曲或破损会使夹持与He密封反馈异常。",
+        "frequency": "High",
+        "component": "Wafer on ESC",
+        "check": "核对Robot Place、Wafer Presence、He Pressure/Flow和Clamp电流的时间关系。"
+      },
+      {
+        "priority": 2,
+        "title": "ESC电压/电流没有按命令响应",
+        "description": "Power Supply、HV路径或负载异常会使电气状态不满足。",
+        "frequency": "Medium",
+        "component": "ESC Power Supply",
+        "check": "检查Voltage Setpoint/Actual、Current、Leakage和电源Fault，保持高压安全边界。"
+      },
+      {
+        "priority": 3,
+        "title": "背氦反馈与夹持判断冲突",
+        "description": "He高流量/泄漏可能被设备用作夹持不良证据。",
+        "frequency": "Low",
+        "component": "Backside Helium",
+        "check": "比较He Pressure、Flow、Valve Output和分区差异，确认是否真实密封不良。"
+      },
+      {
+        "priority": 4,
+        "title": "状态机、传感器或通信反馈异常",
+        "description": "信号冻结、延迟或逻辑不同步可能造成假状态错误。",
+        "frequency": "Low",
+        "component": "Clamp Monitor",
+        "check": "对齐命令、反馈时间戳和模块心跳，确认是否有单点信号不更新。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在Clamp建立、RF工艺保持、De-clamp或Robot取片许可阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把ESC Voltage、ESC Current、ESC Temperature放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Wafer Clamp Status Error报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：晶圆位置、贴合或表面状态异常",
+        "action": "核对Robot Place、Wafer Presence、He Pressure/Flow和Clamp电流的时间关系。 检查Voltage Setpoint/Actual、Current、Leakage和电源Fault，保持高压安全边界。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Wafer on ESC与ESC Power Supply状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Wafer on ESC或ESC Power Supply出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "比较He Pressure、Flow、Valve Output和分区差异，确认是否真实密封不良。 对齐命令、反馈时间戳和模块心跳，确认是否有单点信号不更新。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Backside Helium、Clamp Monitor及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：Clamp命令与电气/He/在位反馈在所有阶段一致，晶圆传片和温控稳定，重复Qualification无状态矛盾",
+        "normalResult": "Clamp命令与电气/He/在位反馈在所有阶段一致，晶圆传片和温控稳定，重复Qualification无状态矛盾，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "先确认晶圆真实位置和ESC/He能量状态；不得强制Robot或屏蔽Clamp判定，按SOP完成安全解吸与状态复核。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认Clamp命令与电气/He/在位反馈在所有阶段一致，晶圆传片和温控稳定，重复Qualification无状态矛盾。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "ESC Voltage",
+        "description": "静电卡盘夹持电压的命令或反馈。高压系统只允许授权人员按SOP处理，禁止带电检查。"
+      },
+      {
+        "name": "ESC Current",
+        "description": "ESC电源输出电流。瞬态与持续高电流含义不同，应结合电压、漏电流、晶圆状态和报警时间窗分析。"
+      },
+      {
+        "name": "ESC Temperature",
+        "description": "ESC温度反馈，反映Chiller、He背面冷却、工艺热负载和传感器状态的综合结果。"
+      }
+    ],
+    "components": [
+      "Electrostatic Chuck",
+      "ESC Power Supply",
+      "Wafer Sensor",
+      "Wafer on ESC",
+      "Backside Helium",
+      "Clamp Monitor"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-ESC-0001",
+      "ETCH-ESC-0002",
+      "ETCH-ESC-0003",
+      "ETCH-ESC-0004"
+    ],
+    "tags": [
+      "ESC",
+      "Wafer",
+      "Clamp",
+      "Status"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  }
+]

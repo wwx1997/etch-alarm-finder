@@ -1,0 +1,1026 @@
+[
+  {
+    "id": "ETCH-ROBOT-0001",
+    "vendorAlarmCode": "",
+    "nameEn": "Robot Wafer Pick Failure",
+    "nameCn": "机械手取片失败",
+    "module": "Robot",
+    "subsystem": "Robot",
+    "severity": "Major",
+    "alarmType": "Equipment",
+    "description": "机械手执行取片动作后，系统没有确认晶圆已被末端执行器可靠取得并离开原位置。判定通常综合源位Wafer Sensor、End Effector Vacuum/Grip、Robot位置和动作时序。现场排查首先要冻结动作并建立Wafer、End Effector、各轴和门阀的真实位置清单，再利用Servo、Position和Sensor时间线判断首发原因。",
+    "triggerCondition": "Pick动作完成或离开源位前，End Effector/Source Wafer状态组合不符合成功取片条件。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "晶圆可能仍在原位、部分搭在末端或位置不确定，继续运动有破片/碰撞风险。",
+      "Transfer状态机停止，当前Lot与设备无法继续。",
+      "重复Pick可能刮擦晶圆边缘、ESC或Cassette槽位。",
+      "涉及机械运动，禁止绕过门联锁或盲目Jog。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "源位晶圆偏心、粘附或高度异常",
+        "description": "De-clamp不完全、Wafer翘曲、槽位异常或表面粘附会让正常Pick无法完成。",
+        "frequency": "High",
+        "component": "Wafer at Source",
+        "check": "核对源位Wafer Sensor、De-clamp/He状态、槽位和最近工艺历史，位置不明时停止动作。"
+      },
+      {
+        "priority": 2,
+        "title": "End Effector吸附/夹持未建立",
+        "description": "真空孔堵塞、Vacuum低、Grip机构或Sensor异常会无法可靠持片。",
+        "frequency": "Medium",
+        "component": "End Effector",
+        "check": "查看End Effector Vacuum/Grip命令、建立时间和保持趋势，禁止携片继续运动。"
+      },
+      {
+        "priority": 3,
+        "title": "Robot Teach/位置或Z高度偏移",
+        "description": "Teach漂移、Home偏差、热漂移或机械校准变化会错过取片平面。",
+        "frequency": "Low",
+        "component": "Robot Positioning",
+        "check": "比较Target/Actual Position、Home和最近维护/Teach记录，不现场随意修改Teach。"
+      },
+      {
+        "priority": 4,
+        "title": "Wafer Presence Sensor或状态逻辑异常",
+        "description": "源位/末端传感器污染、阈值或信号冻结会产生假Pick Failure。",
+        "frequency": "Low",
+        "component": "Wafer Sensor",
+        "check": "交叉比较多个在位信号、Robot轨迹和End Effector Vacuum，确认真实晶圆位置。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在从ESC、Load Lock、Aligner或Cassette取片的接近、吸附和退出阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把End Effector Vacuum、Wafer Presence、Robot Position放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Robot Wafer Pick Failure报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：源位晶圆偏心、粘附或高度异常",
+        "action": "核对源位Wafer Sensor、De-clamp/He状态、槽位和最近工艺历史，位置不明时停止动作。 查看End Effector Vacuum/Grip命令、建立时间和保持趋势，禁止携片继续运动。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Wafer at Source与End Effector状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Wafer at Source或End Effector出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "比较Target/Actual Position、Home和最近维护/Teach记录，不现场随意修改Teach。 交叉比较多个在位信号、Robot轨迹和End Effector Vacuum，确认真实晶圆位置。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Robot Positioning、Wafer Sensor及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：批准Dummy在所有源位多次Pick成功，源位/末端传感器切换顺序正确，位置和Vacuum/Grip有稳定余量",
+        "normalResult": "批准Dummy在所有源位多次Pick成功，源位/末端传感器切换顺序正确，位置和Vacuum/Grip有稳定余量，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "保持Robot停止并确认晶圆真实位置；仅由授权人员按Wafer Recovery SOP执行受控退回/取片，禁止连续自动重试。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认批准Dummy在所有源位多次Pick成功，源位/末端传感器切换顺序正确，位置和Vacuum/Grip有稳定余量。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "End Effector Vacuum",
+        "description": "末端执行器吸附真空或保持反馈。需区分无片时的基线、取片建立过程和搬运中的保持能力。"
+      },
+      {
+        "name": "Wafer Presence",
+        "description": "晶圆存在传感器状态。应结合机械手位置、槽位信息和前后传感器一致性判断，避免单点信号误导。"
+      },
+      {
+        "name": "Robot Position",
+        "description": "各轴或末端执行器的位置反馈。与目标位置、软限位和历史Teach值比较可识别偏移或运动中断。"
+      }
+    ],
+    "components": [
+      "Robot",
+      "End Effector",
+      "Wafer Sensor",
+      "Wafer at Source",
+      "Robot Positioning"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-RF-0004",
+      "ETCH-MATCH-0001",
+      "ETCH-PLASMA-0001"
+    ],
+    "tags": [
+      "Robot",
+      "Robot",
+      "Wafer",
+      "Pick"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-ROBOT-0002",
+    "vendorAlarmCode": "",
+    "nameEn": "Robot Not Ready",
+    "nameCn": "机械手未就绪",
+    "module": "Robot",
+    "subsystem": "Transfer Robot",
+    "severity": "Major",
+    "alarmType": "Equipment",
+    "description": "设备需要机械手动作时，Robot Controller没有进入Ready。Ready通常综合Servo、Home、门/真空/阀门Interlock、通信和当前位置安全性。现场排查首先要冻结动作并建立Wafer、End Effector、各轴和门阀的真实位置清单，再利用Servo、Position和Sensor时间线判断首发原因。",
+    "triggerCondition": "Transfer准备或设备初始化时Robot Ready为False，或运行中Ready丢失。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "所有自动传片停止，Wafer可能滞留在Chamber/Load Lock。",
+      "若运动中失去Ready，需确认各轴和晶圆位置。",
+      "设备Cycle Time和可用率受影响。",
+      "不得通过强制Servo或屏蔽联锁恢复动作。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "Robot Controller存在首发Fault",
+        "description": "Servo、位置、碰撞、过载或内部自检故障会取消Ready。",
+        "frequency": "High",
+        "component": "Robot Controller",
+        "check": "记录本地首发Alarm、各轴状态和故障发生位置，不连续Reset。"
+      },
+      {
+        "priority": 2,
+        "title": "Home/当前位置未确认",
+        "description": "上电、急停或异常停止后，Robot可能需要受控Home或位置恢复。",
+        "frequency": "Medium",
+        "component": "Robot Positioning",
+        "check": "确认Wafer位置、各轴Actual和Home状态；携片或位置不明时按Recovery SOP处理。"
+      },
+      {
+        "priority": 3,
+        "title": "门、阀、压力或安全Interlock未满足",
+        "description": "设备会合法阻止Robot进入运动许可。",
+        "frequency": "Low",
+        "component": "Transfer Interlock",
+        "check": "查看第一个未满足条件、相邻模块Pressure/Valve和Door状态，不绕过Interlock。"
+      },
+      {
+        "priority": 4,
+        "title": "Robot通信或供电异常",
+        "description": "节点掉线、控制器重启或Servo电源问题会造成Not Ready。",
+        "frequency": "Low",
+        "component": "Robot Communication",
+        "check": "比较控制器面板、Heartbeat、供电和其他模块通信事件。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在设备初始化、传片准备或Robot运动中的Ready监控的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Robot Position、Servo Status、Wafer Presence放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Robot Not Ready报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：Robot Controller存在首发Fault",
+        "action": "记录本地首发Alarm、各轴状态和故障发生位置，不连续Reset。 确认Wafer位置、各轴Actual和Home状态；携片或位置不明时按Recovery SOP处理。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Robot Controller与Robot Positioning状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Robot Controller或Robot Positioning出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "查看第一个未满足条件、相邻模块Pressure/Valve和Door状态，不绕过Interlock。 比较控制器面板、Heartbeat、供电和其他模块通信事件。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Transfer Interlock、Robot Communication及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：Robot持续Ready，各轴Home/Position一致，全部Interlock正确，Dummy Transfer循环稳定无异常",
+        "normalResult": "Robot持续Ready，各轴Home/Position一致，全部Interlock正确，Dummy Transfer循环稳定无异常，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "先确认晶圆和机械手位置，再按SOP恢复Controller/Servo/Home；位置未知时不得直接执行Home或自动运动。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认Robot持续Ready，各轴Home/Position一致，全部Interlock正确，Dummy Transfer循环稳定无异常。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Robot Position",
+        "description": "各轴或末端执行器的位置反馈。与目标位置、软限位和历史Teach值比较可识别偏移或运动中断。"
+      },
+      {
+        "name": "Servo Status",
+        "description": "伺服驱动使能、报警、跟随误差和电机状态。涉及机械运动时不得绕过门联锁或安全区域。"
+      },
+      {
+        "name": "Wafer Presence",
+        "description": "晶圆存在传感器状态。应结合机械手位置、槽位信息和前后传感器一致性判断，避免单点信号误导。"
+      }
+    ],
+    "components": [
+      "Transfer Robot",
+      "End Effector",
+      "Position Sensor",
+      "Robot Controller",
+      "Robot Positioning",
+      "Transfer Interlock",
+      "Robot Communication"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-ROBOT-0001",
+      "ETCH-ROBOT-0003",
+      "ETCH-ROBOT-0004",
+      "ETCH-ROBOT-0005"
+    ],
+    "tags": [
+      "Robot",
+      "Robot",
+      "Not",
+      "Ready"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-ROBOT-0003",
+    "vendorAlarmCode": "",
+    "nameEn": "Robot Servo Fault",
+    "nameCn": "机械手伺服故障",
+    "module": "Robot",
+    "subsystem": "Transfer Robot",
+    "severity": "Critical",
+    "alarmType": "Safety",
+    "description": "Robot Servo Drive报告故障，可能涉及跟随误差、过流、过温、编码器、制动或机械过载。Servo Fault是运动系统的首要保护信号，应保存具体轴与首发代码。现场排查首先要冻结动作并建立Wafer、End Effector、各轴和门阀的真实位置清单，再利用Servo、Position和Sensor时间线判断首发原因。",
+    "triggerCondition": "任一Robot轴Servo Fault有效、Drive Ready丢失或运动中跟随误差超过保护条件。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Equipment stops or process aborts",
+    "processAbort": true,
+    "waferRisk": "High",
+    "safetyRisk": "High",
+    "symptoms": [
+      "机械手立即停止或受控减速，晶圆位置可能处于中间区域。",
+      "继续使能可能造成碰撞、掉片或机构损伤。",
+      "自动传片和所有相关门阀动作被禁止。",
+      "机械区域必须保持安全隔离，不得手动推动机构。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "机械阻力、碰撞或负载异常",
+        "description": "Wafer干涉、机构卡滞或线缆拖链阻力会使Servo过载/跟随误差。",
+        "frequency": "High",
+        "component": "Robot Mechanism",
+        "check": "记录故障轴、位置和电流/跟随误差；停止运动并按机械安全SOP检查。"
+      },
+      {
+        "priority": 2,
+        "title": "Encoder/反馈或线缆异常",
+        "description": "位置反馈丢失、噪声或接头问题会触发Servo保护。",
+        "frequency": "Medium",
+        "component": "Encoder",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：查看Encoder Alarm、位置跳变和是否随特定姿态复发，由授权人员在断能状态处理。"
+      },
+      {
+        "priority": 3,
+        "title": "Servo Drive/电机供电或过温",
+        "description": "驱动器、制动、电机温度或电源异常会取消Ready。",
+        "frequency": "Low",
+        "component": "Servo Drive",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：读取Drive首发故障、温度、母线和轴电流，不仅复位上位机。"
+      },
+      {
+        "priority": 4,
+        "title": "Teach/运动参数或Home偏移导致干涉",
+        "description": "错误目标、速度/加速度或坐标偏移可能把Robot带入异常负载。",
+        "frequency": "Low",
+        "component": "Robot Configuration",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：核对批准Teach、Home、Target和最近软件/维护变更，不现场试改运动参数。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在Robot Home、接近、取放、搬运或退出运动阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Medium"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Robot Position、Servo Status、Wafer Presence放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Robot Servo Fault报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：机械阻力、碰撞或负载异常",
+        "action": "记录故障轴、位置和电流/跟随误差；停止运动并按机械安全SOP检查。 查看Encoder Alarm、位置跳变和是否随特定姿态复发，由授权人员在断能状态处理。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Robot Mechanism与Encoder状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Robot Mechanism或Encoder出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "读取Drive首发故障、温度、母线和轴电流，不仅复位上位机。 核对批准Teach、Home、Target和最近软件/维护变更，不现场试改运动参数。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Servo Drive、Robot Configuration及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：各轴在空载/批准Dummy轨迹中电流和跟随误差稳定，无异响、位置跳变或Drive Fault",
+        "normalResult": "各轴在空载/批准Dummy轨迹中电流和跟随误差稳定，无异响、位置跳变或Drive Fault，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "High"
+      }
+    ],
+    "recoverySuggestions": [
+      "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+      "不要绕过Interlock、屏蔽探测器、强制执行机构动作，或在未确认能量与危险介质状态时开腔。",
+      "记录Alarm时间、Wafer位置、Recipe Step、关键参数和现场可见状态，等待厂内授权响应人员接管。",
+      "保持Servo禁用和机械区域隔离；由Robot授权人员确认晶圆/机构状态后按Recovery及LOTO流程处理。",
+      "只有在风险源解除、联锁链验证正常并完成厂内规定的各轴在空载/批准Dummy轨迹中电流和跟随误差稳定，无异响、位置跳变或Drive Fault后，才可评估恢复生产。"
+    ],
+    "parameters": [
+      {
+        "name": "Robot Position",
+        "description": "各轴或末端执行器的位置反馈。与目标位置、软限位和历史Teach值比较可识别偏移或运动中断。"
+      },
+      {
+        "name": "Servo Status",
+        "description": "伺服驱动使能、报警、跟随误差和电机状态。涉及机械运动时不得绕过门联锁或安全区域。"
+      },
+      {
+        "name": "Wafer Presence",
+        "description": "晶圆存在传感器状态。应结合机械手位置、槽位信息和前后传感器一致性判断，避免单点信号误导。"
+      }
+    ],
+    "components": [
+      "Transfer Robot",
+      "End Effector",
+      "Position Sensor",
+      "Robot Mechanism",
+      "Encoder",
+      "Servo Drive",
+      "Robot Configuration"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-ROBOT-0001",
+      "ETCH-ROBOT-0002",
+      "ETCH-ROBOT-0004",
+      "ETCH-ROBOT-0005"
+    ],
+    "tags": [
+      "Robot",
+      "Robot",
+      "Servo",
+      "Fault"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-ROBOT-0004",
+    "vendorAlarmCode": "",
+    "nameEn": "Robot Home Failure",
+    "nameCn": "机械手回零失败",
+    "module": "Robot",
+    "subsystem": "Transfer Robot",
+    "severity": "Major",
+    "alarmType": "Equipment",
+    "description": "Robot在初始化时无法建立一个或多个轴的Home参考位置。Home失败可能来自Sensor/Encoder、Servo、机械阻挡，或当前晶圆/机械位置不允许直接回零。现场排查首先要冻结动作并建立Wafer、End Effector、各轴和门阀的真实位置清单，再利用Servo、Position和Sensor时间线判断首发原因。",
+    "triggerCondition": "Home命令后某轴未在允许时间/行程内触发Home，或Home与Encoder/Limit反馈不一致。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "Robot坐标系不可信，禁止自动取放片。",
+      "强制Home可能使携片机械手与腔体/阀门发生碰撞。",
+      "设备无法恢复Transfer Ready。",
+      "需要先确认所有Wafer与各轴实际位置。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "Home/Limit Sensor或Encoder异常",
+        "description": "传感器、接线或反馈故障会让轴到位但控制器无法确认。",
+        "frequency": "High",
+        "component": "Robot Position Sensor",
+        "check": "比较Home、Limit、Encoder和轴运动轨迹，确认信号是否矛盾或固定。"
+      },
+      {
+        "priority": 2,
+        "title": "Servo轴未Ready或制动未释放",
+        "description": "Drive Fault、Brake或供电问题会使轴不运动。",
+        "frequency": "Medium",
+        "component": "Servo Axis",
+        "check": "检查故障轴Drive Ready、Brake、Current和首发Alarm。"
+      },
+      {
+        "priority": 3,
+        "title": "Robot路径有晶圆/部件干涉",
+        "description": "携片、Wafer突出、门阀状态或机构位置可能阻止安全Home。",
+        "frequency": "Low",
+        "component": "Transfer Path",
+        "check": "确认所有Wafer、End Effector和阀门位置；未知时执行厂内人工Recovery流程。"
+      },
+      {
+        "priority": 4,
+        "title": "Teach/Home Offset或初始化顺序异常",
+        "description": "配置变更、维修后偏移或状态机错误可导致Home搜索方向/范围不正确。",
+        "frequency": "Low",
+        "component": "Robot Configuration",
+        "check": "核对批准参数和最近变更，不在未确认机械位置时试改Offset。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在设备上电、EMO/Servo恢复或维护后的Robot Home阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Robot Position、Servo Status、Wafer Presence放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Robot Home Failure报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：Home/Limit Sensor或Encoder异常",
+        "action": "比较Home、Limit、Encoder和轴运动轨迹，确认信号是否矛盾或固定。 检查故障轴Drive Ready、Brake、Current和首发Alarm。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Robot Position Sensor与Servo Axis状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Robot Position Sensor或Servo Axis出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "确认所有Wafer、End Effector和阀门位置；未知时执行厂内人工Recovery流程。 核对批准参数和最近变更，不在未确认机械位置时试改Offset。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Transfer Path、Robot Configuration及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：无片及批准Dummy条件下各轴Home重复性正常，位置/Limit一致，完整Transfer循环无干涉",
+        "normalResult": "无片及批准Dummy条件下各轴Home重复性正常，位置/Limit一致，完整Transfer循环无干涉，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "先建立Wafer和轴位置清单；只有路径安全时由授权人员按SOP逐步恢复/Home，禁止一键强制全轴回零。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认无片及批准Dummy条件下各轴Home重复性正常，位置/Limit一致，完整Transfer循环无干涉。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Robot Position",
+        "description": "各轴或末端执行器的位置反馈。与目标位置、软限位和历史Teach值比较可识别偏移或运动中断。"
+      },
+      {
+        "name": "Servo Status",
+        "description": "伺服驱动使能、报警、跟随误差和电机状态。涉及机械运动时不得绕过门联锁或安全区域。"
+      },
+      {
+        "name": "Wafer Presence",
+        "description": "晶圆存在传感器状态。应结合机械手位置、槽位信息和前后传感器一致性判断，避免单点信号误导。"
+      }
+    ],
+    "components": [
+      "Transfer Robot",
+      "End Effector",
+      "Position Sensor",
+      "Robot Position Sensor",
+      "Servo Axis",
+      "Transfer Path",
+      "Robot Configuration"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-ROBOT-0001",
+      "ETCH-ROBOT-0002",
+      "ETCH-ROBOT-0003",
+      "ETCH-ROBOT-0005"
+    ],
+    "tags": [
+      "Robot",
+      "Robot",
+      "Home",
+      "Failure"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-ROBOT-0005",
+    "vendorAlarmCode": "",
+    "nameEn": "Robot Motion Timeout",
+    "nameCn": "机械手运动超时",
+    "module": "Robot",
+    "subsystem": "Transfer Robot",
+    "severity": "Major",
+    "alarmType": "Equipment",
+    "description": "Robot受控动作未在规定时间内完成或到达目标位置。超时可能是Servo性能下降、路径受阻、目标/Teach不正确、Interlock中途撤销或位置反馈异常。现场排查首先要冻结动作并建立Wafer、End Effector、各轴和门阀的真实位置清单，再利用Servo、Position和Sensor时间线判断首发原因。",
+    "triggerCondition": "Motion Start后Target/In Position条件未在允许时间内满足，或轴速度降为零但仍未到位。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "机械手可能停在门阀、腔体口或携片中间位置。",
+      "继续动作可能引发碰撞、掉片或阀门干涉。",
+      "Transfer状态机停止并锁定相关模块。",
+      "当前Wafer位置必须人工确认后再恢复。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "路径受阻或机械负载增加",
+        "description": "Wafer突出、阀未全开、机构摩擦或拖链阻力会让运动变慢/停止。",
+        "frequency": "High",
+        "component": "Robot Mechanism",
+        "check": "记录Target、Actual、轴电流和停止位置，禁止继续向障碍方向运动。"
+      },
+      {
+        "priority": 2,
+        "title": "Servo跟随性能或Drive状态异常",
+        "description": "跟随误差、速度限制、温度或间歇Drive Fault会延长动作。",
+        "frequency": "Medium",
+        "component": "Servo Drive",
+        "check": "检查各轴Velocity、Following Error、Current和Drive报警。"
+      },
+      {
+        "priority": 3,
+        "title": "目标位置/Teach或坐标偏移错误",
+        "description": "维护后Teach、Home Offset或模块位置变化会使目标不可达。",
+        "frequency": "Low",
+        "component": "Robot Positioning",
+        "check": "比较批准Teach和历史Actual，不现场以扩大Tolerance掩盖偏移。"
+      },
+      {
+        "priority": 4,
+        "title": "Interlock/位置反馈中途丢失",
+        "description": "门阀、Pressure、Wafer Sensor或通信变化会使状态机暂停。",
+        "frequency": "Low",
+        "component": "Transfer Interlock",
+        "check": "对齐运动事件与Valve、Pressure、Sensor和通信日志，找到首个撤销许可。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在Robot接近、取放、旋转/伸缩、退出或模块间搬运阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Robot Position、Servo Status、Wafer Presence放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Robot Motion Timeout报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：路径受阻或机械负载增加",
+        "action": "记录Target、Actual、轴电流和停止位置，禁止继续向障碍方向运动。 检查各轴Velocity、Following Error、Current和Drive报警。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Robot Mechanism与Servo Drive状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Robot Mechanism或Servo Drive出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "比较批准Teach和历史Actual，不现场以扩大Tolerance掩盖偏移。 对齐运动事件与Valve、Pressure、Sensor和通信日志，找到首个撤销许可。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Robot Positioning、Transfer Interlock及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：所有批准轨迹在正常时间内完成，轴电流/跟随误差稳定，门阀/传感器时序正确且Dummy循环通过",
+        "normalResult": "所有批准轨迹在正常时间内完成，轴电流/跟随误差稳定，门阀/传感器时序正确且Dummy循环通过，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "保持当前位置并确认Wafer/阀门/轴状态；仅由授权人员按逐步Recovery路径退回，禁止连续重发原运动。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认所有批准轨迹在正常时间内完成，轴电流/跟随误差稳定，门阀/传感器时序正确且Dummy循环通过。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Robot Position",
+        "description": "各轴或末端执行器的位置反馈。与目标位置、软限位和历史Teach值比较可识别偏移或运动中断。"
+      },
+      {
+        "name": "Servo Status",
+        "description": "伺服驱动使能、报警、跟随误差和电机状态。涉及机械运动时不得绕过门联锁或安全区域。"
+      },
+      {
+        "name": "Wafer Presence",
+        "description": "晶圆存在传感器状态。应结合机械手位置、槽位信息和前后传感器一致性判断，避免单点信号误导。"
+      }
+    ],
+    "components": [
+      "Transfer Robot",
+      "End Effector",
+      "Position Sensor",
+      "Robot Mechanism",
+      "Servo Drive",
+      "Robot Positioning",
+      "Transfer Interlock"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-ROBOT-0001",
+      "ETCH-ROBOT-0002",
+      "ETCH-ROBOT-0003",
+      "ETCH-ROBOT-0004"
+    ],
+    "tags": [
+      "Robot",
+      "Robot",
+      "Motion",
+      "Timeout"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-ROBOT-0006",
+    "vendorAlarmCode": "",
+    "nameEn": "Robot Wafer Place Failure",
+    "nameCn": "机械手放片失败",
+    "module": "Robot",
+    "subsystem": "Transfer Robot",
+    "severity": "Major",
+    "alarmType": "Equipment",
+    "description": "机械手执行放片后，系统没有确认晶圆已稳定留在目标位置并从End Effector释放。可能是真实放片偏移/粘片，也可能是目标位或末端传感器反馈异常。现场排查首先要冻结动作并建立Wafer、End Effector、各轴和门阀的真实位置清单，再利用Servo、Position和Sensor时间线判断首发原因。",
+    "triggerCondition": "Place动作完成后，目标Wafer Presence、End Effector Vacuum/Grip和Robot退出条件组合不符合成功放片判定。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "晶圆可能搭在目标边缘、仍粘在End Effector或位置不确定。",
+      "Robot退出可能刮碰晶圆、ESC或槽位，造成破片和颗粒。",
+      "设备停止后续Clamp/阀门动作。",
+      "禁止重复Place或直接退出，必须先确认实际状态。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "目标位置/Teach或晶圆Centering偏差",
+        "description": "目标平面、高度或晶圆预对准偏差会造成放置不居中。",
+        "frequency": "High",
+        "component": "Target Station",
+        "check": "比较Target/Actual、Teach和Wafer Centering/Orientation记录，不现场盲调位置。"
+      },
+      {
+        "priority": 2,
+        "title": "End Effector未正确释放晶圆",
+        "description": "Vacuum Valve、Grip机构、静电/表面粘附可能使晶圆仍附着。",
+        "frequency": "Medium",
+        "component": "End Effector",
+        "check": "检查Vacuum/Grip释放命令、压力/传感反馈和晶圆是否仍在末端。"
+      },
+      {
+        "priority": 3,
+        "title": "目标位已有晶圆或表面状态异常",
+        "description": "Double Wafer、残片、ESC污染或槽位占用会阻止正常放置。",
+        "frequency": "Low",
+        "component": "Wafer Presence",
+        "check": "核对目标Wafer Sensor、Slot Map和前一片状态；疑似双片/残片时按安全流程处理。"
+      },
+      {
+        "priority": 4,
+        "title": "Wafer Sensor或状态逻辑错误",
+        "description": "目标/末端Sensor污染、阈值或信号冻结会产生假Place Failure。",
+        "frequency": "Low",
+        "component": "Wafer Sensor",
+        "check": "交叉比较多个Sensor、Robot位置和End Effector反馈，建立真实晶圆位置。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在向ESC、Load Lock、Aligner或Cassette放片及Robot退出阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Robot Position、Servo Status、Wafer Presence放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Robot Wafer Place Failure报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：目标位置/Teach或晶圆Centering偏差",
+        "action": "比较Target/Actual、Teach和Wafer Centering/Orientation记录，不现场盲调位置。 检查Vacuum/Grip释放命令、压力/传感反馈和晶圆是否仍在末端。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Target Station与End Effector状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Target Station或End Effector出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "核对目标Wafer Sensor、Slot Map和前一片状态；疑似双片/残片时按安全流程处理。 交叉比较多个Sensor、Robot位置和End Effector反馈，建立真实晶圆位置。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Wafer Presence、Wafer Sensor及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：批准Dummy在各目标位多次Place居中，目标/末端Sensor切换顺序正确，Robot退出无干涉",
+        "normalResult": "批准Dummy在各目标位多次Place居中，目标/末端Sensor切换顺序正确，Robot退出无干涉，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "停止Robot并保持阀门/Clamp安全状态，由授权人员按Wafer Recovery SOP确认并处置晶圆，不连续重试。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认批准Dummy在各目标位多次Place居中，目标/末端Sensor切换顺序正确，Robot退出无干涉。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Robot Position",
+        "description": "各轴或末端执行器的位置反馈。与目标位置、软限位和历史Teach值比较可识别偏移或运动中断。"
+      },
+      {
+        "name": "Servo Status",
+        "description": "伺服驱动使能、报警、跟随误差和电机状态。涉及机械运动时不得绕过门联锁或安全区域。"
+      },
+      {
+        "name": "Wafer Presence",
+        "description": "晶圆存在传感器状态。应结合机械手位置、槽位信息和前后传感器一致性判断，避免单点信号误导。"
+      }
+    ],
+    "components": [
+      "Transfer Robot",
+      "End Effector",
+      "Position Sensor",
+      "Target Station",
+      "Wafer Presence",
+      "Wafer Sensor"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-ROBOT-0001",
+      "ETCH-ROBOT-0002",
+      "ETCH-ROBOT-0003",
+      "ETCH-ROBOT-0004"
+    ],
+    "tags": [
+      "Robot",
+      "Robot",
+      "Wafer",
+      "Place"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-ROBOT-0007",
+    "vendorAlarmCode": "",
+    "nameEn": "Wafer Drop Detected",
+    "nameCn": "检测到晶圆掉落",
+    "module": "Robot",
+    "subsystem": "Transfer Robot",
+    "severity": "Critical",
+    "alarmType": "Safety",
+    "description": "设备检测到晶圆可能已从End Effector或目标位置掉落。这是高晶圆与机械风险事件，实际状态未确认前不得继续任何Robot、门阀、Clamp或真空动作。现场排查首先要冻结动作并建立Wafer、End Effector、各轴和门阀的真实位置清单，再利用Servo、Position和Sensor时间线判断首发原因。",
+    "triggerCondition": "携片运动期间End Effector保持信号突然丢失，或源/目标/末端传感器组合表明晶圆不在预期位置。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Equipment stops or process aborts",
+    "processAbort": true,
+    "waferRisk": "High",
+    "safetyRisk": "High",
+    "symptoms": [
+      "可能出现Broken Wafer、腔体/传输腔污染、机械碰撞和部件损伤。",
+      "所有自动运动应立即停止并保持现场。",
+      "若碎片进入阀门/密封面，继续动作会扩大损伤。",
+      "当前Lot和受影响模块需按厂内晶圆事故流程隔离评估。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "End Effector吸附/Grip在运动中丢失",
+        "description": "Vacuum泄漏、Valve、堵塞或Grip机构异常会使保持能力下降。",
+        "frequency": "High",
+        "component": "End Effector",
+        "check": "不要继续运动；记录Vacuum/Grip趋势和丢失位置，由授权人员确认实际晶圆。"
+      },
+      {
+        "priority": 2,
+        "title": "运动轨迹、加速度或机械振动异常",
+        "description": "Servo/Teach偏差、急停或碰撞可能使晶圆滑落。",
+        "frequency": "Medium",
+        "component": "Robot Motion",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：保存轴Position、Velocity、Current和碰撞/Servo Alarm，按机械安全流程处理。"
+      },
+      {
+        "priority": 3,
+        "title": "晶圆偏心、翘曲或尺寸/背面状态异常",
+        "description": "取片时未居中或晶圆异常会降低保持裕量。",
+        "frequency": "Low",
+        "component": "Wafer",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：核对Pick/Centering历史、Wafer类型和前序异常，不在现场移动疑似碎片。"
+      },
+      {
+        "priority": 4,
+        "title": "Wafer Sensor误判或信号瞬断",
+        "description": "传感器/通信故障可能产生假掉片，但验证前必须按真实掉片处理。",
+        "frequency": "Low",
+        "component": "Wafer Sensor",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：由授权人员使用批准方法确认真实位置，并检查Sensor/时间戳一致性。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在任何携片运动、取片退出或放片接近阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Medium"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Robot Position、Servo Status、Wafer Presence放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Wafer Drop Detected报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：End Effector吸附/Grip在运动中丢失",
+        "action": "不要继续运动；记录Vacuum/Grip趋势和丢失位置，由授权人员确认实际晶圆。 保存轴Position、Velocity、Current和碰撞/Servo Alarm，按机械安全流程处理。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "End Effector与Robot Motion状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "End Effector或Robot Motion出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "核对Pick/Centering历史、Wafer类型和前序异常，不在现场移动疑似碎片。 由授权人员使用批准方法确认真实位置，并检查Sensor/时间戳一致性。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Wafer、Wafer Sensor及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：完成Broken Wafer/Recovery与清洁检查后，Robot、Sensor和End Effector在批准Dummy循环中稳定，颗粒/Qualification合格",
+        "normalResult": "完成Broken Wafer/Recovery与清洁检查后，Robot、Sensor和End Effector在批准Dummy循环中稳定，颗粒/Qualification合格，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "High"
+      }
+    ],
+    "recoverySuggestions": [
+      "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+      "不要绕过Interlock、屏蔽探测器、强制执行机构动作，或在未确认能量与危险介质状态时开腔。",
+      "记录Alarm时间、Wafer位置、Recipe Step、关键参数和现场可见状态，等待厂内授权响应人员接管。",
+      "立即隔离受影响区域并等待机械/设备授权人员接管；未经LOTO和晶圆位置确认不得开阀、开腔或移动Robot。",
+      "只有在风险源解除、联锁链验证正常并完成厂内规定的完成Broken Wafer/Recovery与清洁检查后，Robot、Sensor和End Effector在批准Dummy循环中稳定，颗粒/Qualification合格后，才可评估恢复生产。"
+    ],
+    "parameters": [
+      {
+        "name": "Robot Position",
+        "description": "各轴或末端执行器的位置反馈。与目标位置、软限位和历史Teach值比较可识别偏移或运动中断。"
+      },
+      {
+        "name": "Servo Status",
+        "description": "伺服驱动使能、报警、跟随误差和电机状态。涉及机械运动时不得绕过门联锁或安全区域。"
+      },
+      {
+        "name": "Wafer Presence",
+        "description": "晶圆存在传感器状态。应结合机械手位置、槽位信息和前后传感器一致性判断，避免单点信号误导。"
+      }
+    ],
+    "components": [
+      "Transfer Robot",
+      "End Effector",
+      "Position Sensor",
+      "Robot Motion",
+      "Wafer",
+      "Wafer Sensor"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-ROBOT-0001",
+      "ETCH-ROBOT-0002",
+      "ETCH-ROBOT-0003",
+      "ETCH-ROBOT-0004"
+    ],
+    "tags": [
+      "Robot",
+      "Wafer",
+      "Drop",
+      "Detected"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  }
+]

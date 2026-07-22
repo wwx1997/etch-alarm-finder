@@ -1,0 +1,6 @@
+'use client';
+import { categories, getModuleAlarms, moduleBySlug } from '@/lib/alarm-data';
+import { AlarmCard } from '@/components/alarm/AlarmCard';
+import { useFavorites } from '@/hooks/useFavorites';
+
+export function CategoryPage({slug}:{slug:string}){const active=moduleBySlug.get(slug)??categories[0];const list=getModuleAlarms(active.slug);const {favorites}=useFavorites();return <div className="page-container page-top"><div className="category-layout"><aside className="category-sidebar"><span className="section-kicker">MODULES</span><h2>系统模块</h2>{categories.map(c=><a className={c.slug===active.slug?'active':''} href={`/category/${c.slug}`} key={c.slug}><span>{c.name}<small>{c.nameCn}</small></span><b>{c.count}</b></a>)}</aside><section className="category-main"><div className="module-heading"><span className="module-number">{String(categories.indexOf(active)+1).padStart(2,'0')}</span><div><span className="section-kicker">ETCH SYSTEM</span><h1>{active.name}</h1><p>{active.nameCn} · {list.length} 个 Alarm</p></div></div>{list.length?<div className="alarm-grid">{list.map(a=><AlarmCard alarm={a} saved={favorites.includes(a.id)} key={a.id}/>)}</div>:<div className="empty-state compact-empty"><h2>该模块的种子数据即将补充</h2><p>V1.0 已保留模块入口；当前 20 条高质量种子 Alarm 覆盖主要排障场景。</p></div>}</section></div></div>}

@@ -1,0 +1,1174 @@
+[
+  {
+    "id": "ETCH-VAC-0001",
+    "vendorAlarmCode": "",
+    "nameEn": "Pump Down Timeout",
+    "nameCn": "抽真空超时",
+    "module": "Vacuum System",
+    "subsystem": "Dry Pump",
+    "severity": "Major",
+    "alarmType": "Equipment",
+    "description": "设备在规定时间内没有把腔体从起始压力抽到本步骤要求的目标压力。它描述的是整条抽气曲线不合格，既可能是实际漏气或放气负载过大，也可能是泵路、阀门或压力测量没有按预期工作。现场排查应比较完整Pump Down曲线，确认异常首先出现在粗抽、中真空还是基础压力末段，再沿阀门、泵组、密封与Gauge逐层缩小范围。",
+    "triggerCondition": "Pump Down序列已经启动，但目标压力在允许时间窗内未达到，或抽气曲线在某一压力区间长时间停滞。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "Recipe无法进入下一步，当前Wafer会停留在腔体或传输位置等待处置。",
+      "若由漏气、污染或泵性能下降引起，基础真空和后续等离子稳定性也可能受影响。",
+      "反复强制抽气可能增加泵组负载，并掩盖阀门未开或压力计异常等根因。",
+      "当前Wafer需要根据停留时间、腔体暴露和厂内规则进行风险评估。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "腔体或接口存在漏气",
+        "description": "门封、O-ring、观察窗或近期维护接口密封不良，会使抽气曲线在中低压段形成明显平台。",
+        "frequency": "High",
+        "component": "Chamber Seal",
+        "check": "比较维护前后Pump Down曲线，并由授权人员按SOP检查门封、阀接口和近期拆装位置。"
+      },
+      {
+        "priority": 2,
+        "title": "泵路没有完全建立",
+        "description": "Gate Valve、Isolation Valve或Throttle Valve未到正确位置，会限制有效抽速。",
+        "frequency": "Medium",
+        "component": "Vacuum Valve",
+        "check": "核对抽气序列中的阀命令、到位反馈和APC位置，确认没有前置Interlock阻止阀门动作。"
+      },
+      {
+        "priority": 3,
+        "title": "干泵或前级排气能力下降",
+        "description": "干泵未Ready、前级压力偏高或管路沉积造成导通能力下降，会让整段抽气变慢。",
+        "frequency": "Low",
+        "component": "Dry Pump",
+        "check": "检查Dry Pump状态、Foreline Pressure、泵温与厂务排气相关Alarm，并与正常腔体比较。"
+      },
+      {
+        "priority": 4,
+        "title": "压力计读数失真或放气负载过大",
+        "description": "压力计零点漂移、量程切换异常、腔体潮湿或维护后表面放气，都可能表现为目标压力迟迟不到。",
+        "frequency": "Low",
+        "component": "Vacuum Gauge",
+        "check": "交叉比较不同压力计、相邻腔体和空腔重复曲线，确认读数连续且与实际抽气阶段相符。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在腔体封闭后从大气/传片压力向基础压力抽气的前段、中段或末段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Vacuum Gauge、Chamber Pressure、Pump Down Time放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Pump Down Timeout报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：腔体或接口存在漏气",
+        "action": "比较维护前后Pump Down曲线，并由授权人员按SOP检查门封、阀接口和近期拆装位置。 核对抽气序列中的阀命令、到位反馈和APC位置，确认没有前置Interlock阻止阀门动作。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Chamber Seal与Vacuum Valve状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Chamber Seal或Vacuum Valve出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "检查Dry Pump状态、Foreline Pressure、泵温与厂务排气相关Alarm，并与正常腔体比较。 交叉比较不同压力计、相邻腔体和空腔重复曲线，确认读数连续且与实际抽气阶段相符。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Dry Pump、Vacuum Gauge及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：空腔连续多次Pump Down曲线与健康基线接近，目标压力和到达时间稳定，泵、阀门和压力计无新增异常",
+        "normalResult": "空腔连续多次Pump Down曲线与健康基线接近，目标压力和到达时间稳定，泵、阀门和压力计无新增异常，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "在确认阀门序列、泵组和压力读数正常后，按SOP重新执行一次受控Pump Down；若曲线仍在同一压力段停滞，应停止重复抽气并转入漏率或泵路检查。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认空腔连续多次Pump Down曲线与健康基线接近，目标压力和到达时间稳定，泵、阀门和压力计无新增异常。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Vacuum Gauge",
+        "description": "真空计读数与健康状态。应检查零点、量程交接、更新连续性以及与另一Gauge/实际抽气行为的一致性。"
+      },
+      {
+        "name": "Chamber Pressure",
+        "description": "腔体压力的实时反馈。排查时重点观察抽气斜率、稳定段波动、设定值偏差以及反馈是否出现不合理跳变。"
+      },
+      {
+        "name": "Pump Down Time",
+        "description": "从指定起始压力降到目标压力所需时间。应比较同一腔体、相同状态和相近维护周期的历史基线。"
+      }
+    ],
+    "components": [
+      "Dry Pump",
+      "Isolation Valve",
+      "Vacuum Gauge",
+      "Chamber Seal",
+      "Vacuum Valve"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-VAC-0002",
+      "ETCH-VAC-0003",
+      "ETCH-RF-0004",
+      "ETCH-MATCH-0001"
+    ],
+    "tags": [
+      "Vacuum System",
+      "Pump",
+      "Down",
+      "Timeout"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-VAC-0002",
+    "vendorAlarmCode": "",
+    "nameEn": "Base Pressure Not Reached",
+    "nameCn": "基础压力未达到",
+    "module": "Vacuum System",
+    "subsystem": "Process Chamber",
+    "severity": "Major",
+    "alarmType": "Process",
+    "description": "腔体完成主要抽气过程后，最终压力仍高于工艺开始或设备Ready所要求的基础压力。与单纯抽气超时相比，本报警更关注“最终能达到多低”，常见于微漏、持续放气、泵极限性能或真空计偏差。现场排查应比较完整Pump Down曲线，确认异常首先出现在粗抽、中真空还是基础压力末段，再沿阀门、泵组、密封与Gauge逐层缩小范围。",
+    "triggerCondition": "粗抽和高真空路径已按顺序建立，但在规定稳定时间结束时Base Pressure仍未进入设备允许范围。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": true,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "工艺可能被禁止启动，避免在背景气体或残余水汽过高时处理Wafer。",
+      "较差的基础真空可能改变气体分压、点火条件和等离子化学环境。",
+      "若问题发生在PM后，可能导致Chamber Qualification延长或不通过。",
+      "在未查明原因前继续Production可能带来Etch Rate、选择比或缺陷风险。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "腔体存在小漏或虚漏",
+        "description": "小漏在抽气前段不一定明显，但会决定最终基础压力并使末段曲线趋于平台。",
+        "frequency": "High",
+        "component": "Chamber Seal",
+        "check": "查看压力衰减/上升趋势和维护边界，按批准方法开展漏率检查，不在未确认腔体状态时开腔。"
+      },
+      {
+        "priority": 2,
+        "title": "腔体表面放气或残留挥发物较多",
+        "description": "PM后潮气、清洁剂残留、聚合物或冷表面会持续释放气体，使基础压力恢复缓慢。",
+        "frequency": "Medium",
+        "component": "Process Chamber",
+        "check": "核对PM时间、Vent暴露时长、腔体温度和连续抽气趋势，判断压力是否随时间逐步改善。"
+      },
+      {
+        "priority": 3,
+        "title": "泵组极限性能下降",
+        "description": "干泵、增压泵或高真空泵的温度、转速、沉积和前级条件异常会抬高可达到的极限压力。",
+        "frequency": "Low",
+        "component": "Vacuum Pump",
+        "check": "检查泵Ready、温度、转速、Foreline Pressure及维护寿命，不以重复Reset代替泵组诊断。"
+      },
+      {
+        "priority": 4,
+        "title": "真空计零点或量程异常",
+        "description": "Gauge污染、零点漂移或量程交接不连续，会让显示压力高于真实状态。",
+        "frequency": "Low",
+        "component": "Vacuum Gauge",
+        "check": "比较多只Gauge在重叠量程的读数、零点状态和相邻腔体趋势，确认读数可信。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在腔体Pump Down末段、工艺前Base检查或PM后恢复验证的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Base Pressure、Pump Speed、Foreline Pressure放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Base Pressure Not Reached报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：腔体存在小漏或虚漏",
+        "action": "查看压力衰减/上升趋势和维护边界，按批准方法开展漏率检查，不在未确认腔体状态时开腔。 核对PM时间、Vent暴露时长、腔体温度和连续抽气趋势，判断压力是否随时间逐步改善。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Chamber Seal与Process Chamber状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Chamber Seal或Process Chamber出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "检查泵Ready、温度、转速、Foreline Pressure及维护寿命，不以重复Reset代替泵组诊断。 比较多只Gauge在重叠量程的读数、零点状态和相邻腔体趋势，确认读数可信。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Vacuum Pump、Vacuum Gauge及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：Base Pressure在规定稳定时间内重复达到厂内基线，Rate-of-Rise与压力计交叉读数合理，随后Qualification结果正常",
+        "normalResult": "Base Pressure在规定稳定时间内重复达到厂内基线，Rate-of-Rise与压力计交叉读数合理，随后Qualification结果正常，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "若判断为维护后放气，可按厂内批准流程继续受控抽气或执行规定的Conditioning；若压力出现固定平台或反升，停止Production并转入漏率、Gauge或泵组检查。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认Base Pressure在规定稳定时间内重复达到厂内基线，Rate-of-Rise与压力计交叉读数合理，随后Qualification结果正常。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Base Pressure",
+        "description": "工艺开始前腔体可达到的基础压力。它综合反映腔体放气、密封、泵组能力和压力计状态。"
+      },
+      {
+        "name": "Pump Speed",
+        "description": "真空泵或Booster的转速/频率反馈。应与Pump Load、Foreline Pressure和Ready状态一起判断实际抽气能力。"
+      },
+      {
+        "name": "Foreline Pressure",
+        "description": "腔体与干泵之间前级管路的压力，能够反映泵组负载、排气通畅程度和前级管路沉积情况。"
+      }
+    ],
+    "components": [
+      "Process Chamber",
+      "Vacuum Gauge",
+      "Dry Pump",
+      "Chamber Seal",
+      "Vacuum Pump"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-VAC-0001",
+      "ETCH-VAC-0003",
+      "ETCH-RF-0004",
+      "ETCH-MATCH-0001"
+    ],
+    "tags": [
+      "Vacuum System",
+      "Base",
+      "Pressure",
+      "Not"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-VAC-0003",
+    "vendorAlarmCode": "",
+    "nameEn": "Chamber Pressure High",
+    "nameCn": "腔体压力过高",
+    "module": "Vacuum System",
+    "subsystem": "APC Valve",
+    "severity": "Critical",
+    "alarmType": "Safety",
+    "description": "腔体实际压力高于当前Recipe步骤允许的上限，表示进气量、有效抽速或压力测量之间失去平衡。排查时必须区分“真实压力升高”和“压力计假高”，并确认是突发事件还是缓慢漂移。现场排查应比较完整Pump Down曲线，确认异常首先出现在粗抽、中真空还是基础压力末段，再沿阀门、泵组、密封与Gauge逐层缩小范围。",
+    "triggerCondition": "Chamber Pressure超过当前步骤的高限并持续达到报警时间，或在应当抽气/稳压时压力向上偏离设定值。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Equipment stops or process aborts",
+    "processAbort": true,
+    "waferRisk": "High",
+    "safetyRisk": "High",
+    "symptoms": [
+      "等离子平均自由程和碰撞条件改变，可能造成Etch Rate、Profile或Uniformity异常。",
+      "压力过高可能使Plasma点火失败、熄灭或RF反射功率升高。",
+      "设备可能关闭气体/RF并中止当前Step，以保护Wafer和腔体。",
+      "若伴随危险气体或排风异常，应按高风险气体事件处理。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "进气流量高于预期",
+        "description": "MFC流量偏高、阀门泄漏或错误Recipe通道会增加腔体气体负载。",
+        "frequency": "High",
+        "component": "Gas Delivery",
+        "check": "比较各路Gas Setpoint与Actual、阀状态和Step切换时序，确认没有非预期气体持续进入。"
+      },
+      {
+        "priority": 2,
+        "title": "有效抽速下降",
+        "description": "APC阀过度关闭、Gate Valve未完全打开、泵组性能下降或Foreline受限都会抬高压力。",
+        "frequency": "Medium",
+        "component": "Vacuum Path",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：核对APC Position、Gate Valve反馈、Foreline Pressure和Dry Pump状态，判断抽气路径是否受限。"
+      },
+      {
+        "priority": 3,
+        "title": "腔体或Load Lock向工艺腔串气",
+        "description": "Slot Valve密封、Vent路径或相邻腔体压差异常可能形成额外气体来源。",
+        "frequency": "Low",
+        "component": "Isolation Valve",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：检查相关阀门关闭反馈、相邻腔体压力和报警发生前的传片/放气动作。"
+      },
+      {
+        "priority": 4,
+        "title": "压力计污染或读数偏高",
+        "description": "电容薄膜Gauge污染、温度异常或电子零点漂移可能产生假高压力。",
+        "frequency": "Low",
+        "component": "Pressure Gauge",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：与另一量程Gauge、APC控制响应和实际气体/泵状态交叉验证，避免仅凭单点读数拆修。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在气体稳定、Plasma Ignition、Main Etch、Clean或Pump Down阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Medium"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Chamber Pressure、APC Position、Total Gas Flow放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Chamber Pressure High报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：进气流量高于预期",
+        "action": "比较各路Gas Setpoint与Actual、阀状态和Step切换时序，确认没有非预期气体持续进入。 核对APC Position、Gate Valve反馈、Foreline Pressure和Dry Pump状态，判断抽气路径是否受限。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Gas Delivery与Vacuum Path状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Gas Delivery或Vacuum Path出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "检查相关阀门关闭反馈、相邻腔体压力和报警发生前的传片/放气动作。 与另一量程Gauge、APC控制响应和实际气体/泵状态交叉验证，避免仅凭单点读数拆修。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Isolation Valve、Pressure Gauge及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：在相同Recipe条件下压力能快速跟随Setpoint并稳定，APC位置有合理余量，Gas Actual与Foreline趋势均无异常",
+        "normalResult": "在相同Recipe条件下压力能快速跟随Setpoint并稳定，APC位置有合理余量，Gas Actual与Foreline趋势均无异常，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "High"
+      }
+    ],
+    "recoverySuggestions": [
+      "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+      "不要绕过Interlock、屏蔽探测器、强制执行机构动作，或在未确认能量与危险介质状态时开腔。",
+      "记录Alarm时间、Wafer位置、Recipe Step、关键参数和现场可见状态，等待厂内授权响应人员接管。",
+      "确认气体已按序关闭、抽气路径有效且压力真实下降后，才能按SOP复位；当前Wafer应依据压力偏差持续时间和Step位置进行Disposition。",
+      "只有在风险源解除、联锁链验证正常并完成厂内规定的在相同Recipe条件下压力能快速跟随Setpoint并稳定，APC位置有合理余量，Gas Actual与Foreline趋势均无异常后，才可评估恢复生产。"
+    ],
+    "parameters": [
+      {
+        "name": "Chamber Pressure",
+        "description": "腔体压力的实时反馈。排查时重点观察抽气斜率、稳定段波动、设定值偏差以及反馈是否出现不合理跳变。"
+      },
+      {
+        "name": "APC Position",
+        "description": "APC/Throttle Valve实际位置反馈。应与位置命令、压力误差和控制方向一起判断。"
+      },
+      {
+        "name": "Total Gas Flow",
+        "description": "所有开启气路的实际流量总和。它与APC位置和泵速共同决定Chamber Pressure。"
+      }
+    ],
+    "components": [
+      "APC Valve",
+      "Vacuum Pump",
+      "MFC",
+      "Gas Delivery",
+      "Vacuum Path",
+      "Isolation Valve",
+      "Pressure Gauge"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-VAC-0001",
+      "ETCH-VAC-0002",
+      "ETCH-RF-0004",
+      "ETCH-MATCH-0001"
+    ],
+    "tags": [
+      "Vacuum System",
+      "Chamber",
+      "Pressure",
+      "High"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-VAC-0004",
+    "vendorAlarmCode": "",
+    "nameEn": "Chamber Pressure Low",
+    "nameCn": "腔体压力过低",
+    "module": "Vacuum System",
+    "subsystem": "Process Chamber",
+    "severity": "Major",
+    "alarmType": "Process",
+    "description": "腔体实际压力低于当前Recipe步骤允许的下限，通常说明进气不足、抽速过大、压力控制方向异常或测量值偏低。低压并不一定代表真空更好，在工艺步骤中它会改变等离子和反应物供给。现场排查应比较完整Pump Down曲线，确认异常首先出现在粗抽、中真空还是基础压力末段，再沿阀门、泵组、密封与Gauge逐层缩小范围。",
+    "triggerCondition": "Chamber Pressure低于当前步骤的低限并持续达到报警时间，或压力在建立阶段无法上升到Setpoint。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": true,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "反应物密度不足，可能造成Etch Rate降低、选择比变化或端点时间延长。",
+      "Plasma可能难以点燃或维持，并伴随RF Forward/Reflected Power异常。",
+      "压力控制器可能把APC推到极端位置仍无法恢复，触发后续控制报警。",
+      "当前Wafer的工艺均匀性和关键尺寸可能需要评估。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "气体流量未真实建立",
+        "description": "供压不足、MFC阀未开、上游阀关闭或管路阻塞会使实际进气低于Setpoint。",
+        "frequency": "High",
+        "component": "Gas Delivery",
+        "check": "核对Gas Setpoint/Actual、MFC Valve Output、供气压力和阀反馈，确认不是只有命令没有真实流量。"
+      },
+      {
+        "priority": 2,
+        "title": "APC或抽气阀开度过大",
+        "description": "控制器输出、阀位反馈或错误初始位置导致有效抽速过高。",
+        "frequency": "Medium",
+        "component": "APC Valve",
+        "check": "比较APC Command与Position，确认阀门方向、Home和Recipe初始位置符合正常记录。"
+      },
+      {
+        "priority": 3,
+        "title": "Recipe或Step配置不匹配",
+        "description": "错误的压力Setpoint、气体Step或腔体配置可能让当前目标与实际硬件条件不一致。",
+        "frequency": "Low",
+        "component": "Process Recipe",
+        "check": "核对已批准Recipe版本、当前Step和同类正常批次，不在现场随意修改工艺参数。"
+      },
+      {
+        "priority": 4,
+        "title": "压力计读数偏低或信号丢失",
+        "description": "Gauge零点、温度、供电或模拟/数字信号异常可能显示假低压力。",
+        "frequency": "Low",
+        "component": "Pressure Gauge",
+        "check": "查看Gauge状态和原始信号，与另一压力量程、Gas/Valve响应进行交叉验证。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在Process Pressure建立、Gas Stabilization、Plasma或Clean步骤的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Chamber Pressure、Foreline Pressure、Valve Status放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Chamber Pressure Low报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：气体流量未真实建立",
+        "action": "核对Gas Setpoint/Actual、MFC Valve Output、供气压力和阀反馈，确认不是只有命令没有真实流量。 比较APC Command与Position，确认阀门方向、Home和Recipe初始位置符合正常记录。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Gas Delivery与APC Valve状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Gas Delivery或APC Valve出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "核对已批准Recipe版本、当前Step和同类正常批次，不在现场随意修改工艺参数。 查看Gauge状态和原始信号，与另一压力量程、Gas/Valve响应进行交叉验证。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Process Recipe、Pressure Gauge及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：压力从相同初始条件平稳到达Setpoint，Gas实际流量和APC阀位均保留合理控制余量，重复Step无低压复发",
+        "normalResult": "压力从相同初始条件平稳到达Setpoint，Gas实际流量和APC阀位均保留合理控制余量，重复Step无低压复发，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "在确认供气、阀位和压力反馈可信后，按批准流程重新建立Pressure；若APC已到极限或MFC输出饱和仍无法达到目标，停止重复Recipe并升级处理。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认压力从相同初始条件平稳到达Setpoint，Gas实际流量和APC阀位均保留合理控制余量，重复Step无低压复发。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Chamber Pressure",
+        "description": "腔体压力的实时反馈。排查时重点观察抽气斜率、稳定段波动、设定值偏差以及反馈是否出现不合理跳变。"
+      },
+      {
+        "name": "Foreline Pressure",
+        "description": "腔体与干泵之间前级管路的压力，能够反映泵组负载、排气通畅程度和前级管路沉积情况。"
+      },
+      {
+        "name": "Valve Status",
+        "description": "阀门命令、开/关到位与故障反馈的组合状态。只有命令或单个Limit信号不足以证明真实流路已建立。"
+      }
+    ],
+    "components": [
+      "Process Chamber",
+      "Vacuum Gauge",
+      "Vacuum Valve",
+      "Gas Delivery",
+      "APC Valve",
+      "Process Recipe",
+      "Pressure Gauge"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-VAC-0001",
+      "ETCH-VAC-0002",
+      "ETCH-VAC-0003",
+      "ETCH-VAC-0005"
+    ],
+    "tags": [
+      "Vacuum System",
+      "Chamber",
+      "Pressure",
+      "Low"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-VAC-0005",
+    "vendorAlarmCode": "",
+    "nameEn": "Chamber Pressure Unstable",
+    "nameCn": "腔体压力不稳定",
+    "module": "Vacuum System",
+    "subsystem": "Process Chamber",
+    "severity": "Major",
+    "alarmType": "Process",
+    "description": "腔体压力围绕Setpoint持续振荡、周期性摆动或随机波动，超过设备允许的稳定带。它往往是闭环控制、气体负载、泵速和测量噪声共同作用的结果，不能只把APC阀当作唯一根因。现场排查应比较完整Pump Down曲线，确认异常首先出现在粗抽、中真空还是基础压力末段，再沿阀门、泵组、密封与Gauge逐层缩小范围。",
+    "triggerCondition": "在要求恒压的时间窗内，Pressure偏差幅度、波动频率或稳定时间超过设备配置条件。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": true,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "Plasma密度和离子能量随压力波动，可能造成Etch Rate与Uniformity不稳定。",
+      "RF匹配会反复追踪变化的负载，可能伴随Reflected Power或Match Position波动。",
+      "Endpoint/OES信号可能出现非工艺真实变化，影响终点判断。",
+      "若波动跨越报警限，Process可能中断并需要Wafer风险评估。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "APC闭环调节不稳定",
+        "description": "阀门迟滞、摩擦、位置反馈噪声或控制参数与当前气体负载不匹配，会形成持续振荡。",
+        "frequency": "High",
+        "component": "APC Valve",
+        "check": "同步观察Pressure、APC Command和Position，判断是控制命令先振荡还是阀位不能平滑跟随。"
+      },
+      {
+        "priority": 2,
+        "title": "气体实际流量波动",
+        "description": "MFC控制不稳、供压波动或多路气体切换会把流量扰动传递到压力。",
+        "frequency": "Medium",
+        "component": "MFC",
+        "check": "比较各路Gas Actual与Pressure的相位关系，检查是否有某一路先出现周期波动或阀输出饱和。"
+      },
+      {
+        "priority": 3,
+        "title": "泵组或Foreline条件变化",
+        "description": "泵转速、排气背压或沉积导致的导通变化会改变有效抽速。",
+        "frequency": "Low",
+        "component": "Vacuum Pump",
+        "check": "检查Foreline Pressure、Pump Status和Facility Exhaust趋势，确认波动是否来自下游。"
+      },
+      {
+        "priority": 4,
+        "title": "压力计信号噪声或污染",
+        "description": "Gauge电子噪声、污染膜或接地问题可能制造并不存在的快速压力波动。",
+        "frequency": "Low",
+        "component": "Pressure Gauge",
+        "check": "用第二只Gauge、APC响应和Plasma/OES表现交叉验证，区分真实压力振荡与测量噪声。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在Gas/Pressure Stabilization、Main Etch或Chamber Clean的恒压区间的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Chamber Pressure、Foreline Pressure、Valve Status放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Chamber Pressure Unstable报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：APC闭环调节不稳定",
+        "action": "同步观察Pressure、APC Command和Position，判断是控制命令先振荡还是阀位不能平滑跟随。 比较各路Gas Actual与Pressure的相位关系，检查是否有某一路先出现周期波动或阀输出饱和。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "APC Valve与MFC状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "APC Valve或MFC出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "检查Foreline Pressure、Pump Status和Facility Exhaust趋势，确认波动是否来自下游。 用第二只Gauge、APC响应和Plasma/OES表现交叉验证，区分真实压力振荡与测量噪声。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Vacuum Pump、Pressure Gauge及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：Pressure偏差恢复到厂内稳定带，APC命令与实际位置平滑，Gas Flow和Foreline无同频异常，重复运行趋势一致",
+        "normalResult": "Pressure偏差恢复到厂内稳定带，APC命令与实际位置平滑，Gas Flow和Foreline无同频异常，重复运行趋势一致，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "先处理最先波动的上游信号；未经批准不要现场修改PID。完成授权处置后，应以趋势稳定和Qualification结果作为恢复依据。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认Pressure偏差恢复到厂内稳定带，APC命令与实际位置平滑，Gas Flow和Foreline无同频异常，重复运行趋势一致。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Chamber Pressure",
+        "description": "腔体压力的实时反馈。排查时重点观察抽气斜率、稳定段波动、设定值偏差以及反馈是否出现不合理跳变。"
+      },
+      {
+        "name": "Foreline Pressure",
+        "description": "腔体与干泵之间前级管路的压力，能够反映泵组负载、排气通畅程度和前级管路沉积情况。"
+      },
+      {
+        "name": "Valve Status",
+        "description": "阀门命令、开/关到位与故障反馈的组合状态。只有命令或单个Limit信号不足以证明真实流路已建立。"
+      }
+    ],
+    "components": [
+      "Process Chamber",
+      "Vacuum Gauge",
+      "Vacuum Valve",
+      "APC Valve",
+      "MFC",
+      "Vacuum Pump",
+      "Pressure Gauge"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-VAC-0001",
+      "ETCH-VAC-0002",
+      "ETCH-VAC-0003",
+      "ETCH-VAC-0004"
+    ],
+    "tags": [
+      "Vacuum System",
+      "Chamber",
+      "Pressure",
+      "Unstable"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-VAC-0006",
+    "vendorAlarmCode": "",
+    "nameEn": "Dry Pump Not Ready",
+    "nameCn": "干泵未就绪",
+    "module": "Vacuum System",
+    "subsystem": "Process Chamber",
+    "severity": "Major",
+    "alarmType": "Equipment",
+    "description": "设备在需要真空能力时检测到干泵没有进入Ready状态。Ready通常综合了转速、温度、冷却、吹扫、排气和内部保护，因此上位机显示“未就绪”只是结果，不应被当作单一故障。现场排查应比较完整Pump Down曲线，确认异常首先出现在粗抽、中真空还是基础压力末段，再沿阀门、泵组、密封与Gauge逐层缩小范围。",
+    "triggerCondition": "抽气序列开始前或运行中，Dry Pump Ready反馈为False、心跳丢失，或泵控制器存在阻止运行的内部Alarm。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "腔体无法安全建立真空，Pump Down、传片和Process会被禁止。",
+      "泵突然退出可能造成Foreline压力上升和工艺副产物迁移风险。",
+      "当前Wafer可能长时间停留，需要根据腔体与气体状态制定处置。",
+      "若涉及泵温、排气或有害副产物，应由授权人员按EHS/LOTO处理。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "干泵内部保护未复归",
+        "description": "过温、过载、冷却不足、排气背压或内部控制故障会取消Ready。",
+        "frequency": "High",
+        "component": "Dry Pump",
+        "check": "读取泵控制器的首发Alarm、温度、转速和运行历史，不要只看上位机汇总状态。"
+      },
+      {
+        "priority": 2,
+        "title": "冷却水或N2 Purge条件不足",
+        "description": "厂务冷却或泵用吹扫气异常可能使泵拒绝启动或运行中保护停机。",
+        "frequency": "Medium",
+        "component": "Pump Utilities",
+        "check": "检查Cooling Water、N2 Purge和Facility相关报警，确认是否有多个设备同时受影响。"
+      },
+      {
+        "priority": 3,
+        "title": "排气/Abatement未Ready",
+        "description": "下游排气或处理系统联锁不满足时，设备可能禁止干泵运行。",
+        "frequency": "Low",
+        "component": "Abatement System",
+        "check": "核对Exhaust、Scrubber/Abatement Ready以及阀门联锁状态，遵循厂务响应流程。"
+      },
+      {
+        "priority": 4,
+        "title": "泵通信或Ready信号链异常",
+        "description": "泵实际运行但网络节点、I/O或PLC映射异常，也会表现为未就绪。",
+        "frequency": "Low",
+        "component": "Pump Controller",
+        "check": "比较本地泵面板状态、PLC输入和网络诊断，区分真实停泵与反馈链故障。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在设备初始化、Pump Down开始前或工艺运行中的泵状态监控的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Chamber Pressure、Foreline Pressure、Valve Status放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Dry Pump Not Ready报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：干泵内部保护未复归",
+        "action": "读取泵控制器的首发Alarm、温度、转速和运行历史，不要只看上位机汇总状态。 检查Cooling Water、N2 Purge和Facility相关报警，确认是否有多个设备同时受影响。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Dry Pump与Pump Utilities状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Dry Pump或Pump Utilities出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "核对Exhaust、Scrubber/Abatement Ready以及阀门联锁状态，遵循厂务响应流程。 比较本地泵面板状态、PLC输入和网络诊断，区分真实停泵与反馈链故障。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Abatement System、Pump Controller及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：干泵在规定暖机和厂务条件下持续Ready，Foreline Pressure稳定，空腔Pump Down曲线与历史基线一致",
+        "normalResult": "干泵在规定暖机和厂务条件下持续Ready，Foreline Pressure稳定，空腔Pump Down曲线与历史基线一致，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "只有在泵控制器首发原因、厂务条件和排气系统均已确认正常后，才按泵SOP恢复；禁止在残余危险气体或泵状态不明时反复启停。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认干泵在规定暖机和厂务条件下持续Ready，Foreline Pressure稳定，空腔Pump Down曲线与历史基线一致。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Chamber Pressure",
+        "description": "腔体压力的实时反馈。排查时重点观察抽气斜率、稳定段波动、设定值偏差以及反馈是否出现不合理跳变。"
+      },
+      {
+        "name": "Foreline Pressure",
+        "description": "腔体与干泵之间前级管路的压力，能够反映泵组负载、排气通畅程度和前级管路沉积情况。"
+      },
+      {
+        "name": "Valve Status",
+        "description": "阀门命令、开/关到位与故障反馈的组合状态。只有命令或单个Limit信号不足以证明真实流路已建立。"
+      }
+    ],
+    "components": [
+      "Process Chamber",
+      "Vacuum Gauge",
+      "Vacuum Valve",
+      "Dry Pump",
+      "Pump Utilities",
+      "Abatement System",
+      "Pump Controller"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-VAC-0001",
+      "ETCH-VAC-0002",
+      "ETCH-VAC-0003",
+      "ETCH-VAC-0004"
+    ],
+    "tags": [
+      "Vacuum System",
+      "Dry",
+      "Pump",
+      "Not"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-VAC-0007",
+    "vendorAlarmCode": "",
+    "nameEn": "Foreline Pressure High",
+    "nameCn": "前级管路压力过高",
+    "module": "Vacuum System",
+    "subsystem": "Process Chamber",
+    "severity": "Critical",
+    "alarmType": "Safety",
+    "description": "前级管路压力高于允许范围，表示干泵入口侧气体负载过大、管路导通受限或泵的排气能力下降。Foreline位于工艺腔与泵之间，它的异常会直接降低腔体有效抽速。现场排查应比较完整Pump Down曲线，确认异常首先出现在粗抽、中真空还是基础压力末段，再沿阀门、泵组、密封与Gauge逐层缩小范围。",
+    "triggerCondition": "Foreline Pressure在抽气或工艺排气期间超过高限并持续达到报警时间，或随时间持续上升。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Equipment stops or process aborts",
+    "processAbort": true,
+    "waferRisk": "High",
+    "safetyRisk": "High",
+    "symptoms": [
+      "腔体压力可能升高或不稳定，APC阀被迫开大仍无法维持Setpoint。",
+      "泵和前级管路负载增加，严重时可能触发泵保护或Process Abort。",
+      "沉积副产物可能造成颗粒、腐蚀或后续维护风险。",
+      "若伴随排气/Abatement异常，应停止生产并按厂务及EHS流程处置。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "前级管路沉积或局部堵塞",
+        "description": "刻蚀副产物在Foreline、弯头、阀门或Trap处累积，会逐渐降低导通能力。",
+        "frequency": "High",
+        "component": "Foreline",
+        "check": "比较近期Foreline Pressure基线、清洁周期和不同Gas/Recipe下的负载变化，由授权人员按维护流程检查。"
+      },
+      {
+        "priority": 2,
+        "title": "干泵抽速下降或内部负载高",
+        "description": "泵温度、转速、内部沉积或磨损可能使入口压力升高。",
+        "frequency": "Medium",
+        "component": "Dry Pump",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：查看泵电流/负载、温度、转速、Ready和内部Alarm，并与同型健康泵比较。"
+      },
+      {
+        "priority": 3,
+        "title": "工艺气体负载异常增大",
+        "description": "MFC过流、阀泄漏或错误Step可能向泵路输入超出预期的气体量。",
+        "frequency": "Low",
+        "component": "Gas Delivery",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：核对所有Gas Actual、Valve状态和Step时序，确认高前级压力是否跟随某一路气体开启。"
+      },
+      {
+        "priority": 4,
+        "title": "Foreline Gauge或排气路径异常",
+        "description": "Gauge污染、取压口堵塞或下游Exhaust/Abatement背压升高会产生高读数。",
+        "frequency": "Low",
+        "component": "Foreline Gauge",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：交叉检查Gauge趋势、泵入口状态、Exhaust/Abatement报警和其他共用设备是否同时异常。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在高气体流量工艺、Chamber Clean、Pump Down或泵路切换阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Medium"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Chamber Pressure、Foreline Pressure、Valve Status放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Foreline Pressure High报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：前级管路沉积或局部堵塞",
+        "action": "比较近期Foreline Pressure基线、清洁周期和不同Gas/Recipe下的负载变化，由授权人员按维护流程检查。 查看泵电流/负载、温度、转速、Ready和内部Alarm，并与同型健康泵比较。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Foreline与Dry Pump状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Foreline或Dry Pump出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "核对所有Gas Actual、Valve状态和Step时序，确认高前级压力是否跟随某一路气体开启。 交叉检查Gauge趋势、泵入口状态、Exhaust/Abatement报警和其他共用设备是否同时异常。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Gas Delivery、Foreline Gauge及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：Foreline Pressure在最重Recipe负载下仍有稳定余量，腔体压力与APC位置正常，泵和Abatement无新增报警",
+        "normalResult": "Foreline Pressure在最重Recipe负载下仍有稳定余量，腔体压力与APC位置正常，泵和Abatement无新增报警，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "High"
+      }
+    ],
+    "recoverySuggestions": [
+      "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+      "不要绕过Interlock、屏蔽探测器、强制执行机构动作，或在未确认能量与危险介质状态时开腔。",
+      "记录Alarm时间、Wafer位置、Recipe Step、关键参数和现场可见状态，等待厂内授权响应人员接管。",
+      "停止高负载Recipe，确认气体已安全关闭并保存趋势；未经LOTO和EHS许可不得拆卸可能含有反应副产物的Foreline。",
+      "只有在风险源解除、联锁链验证正常并完成厂内规定的Foreline Pressure在最重Recipe负载下仍有稳定余量，腔体压力与APC位置正常，泵和Abatement无新增报警后，才可评估恢复生产。"
+    ],
+    "parameters": [
+      {
+        "name": "Chamber Pressure",
+        "description": "腔体压力的实时反馈。排查时重点观察抽气斜率、稳定段波动、设定值偏差以及反馈是否出现不合理跳变。"
+      },
+      {
+        "name": "Foreline Pressure",
+        "description": "腔体与干泵之间前级管路的压力，能够反映泵组负载、排气通畅程度和前级管路沉积情况。"
+      },
+      {
+        "name": "Valve Status",
+        "description": "阀门命令、开/关到位与故障反馈的组合状态。只有命令或单个Limit信号不足以证明真实流路已建立。"
+      }
+    ],
+    "components": [
+      "Process Chamber",
+      "Vacuum Gauge",
+      "Vacuum Valve",
+      "Foreline",
+      "Dry Pump",
+      "Gas Delivery",
+      "Foreline Gauge"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-VAC-0001",
+      "ETCH-VAC-0002",
+      "ETCH-VAC-0003",
+      "ETCH-VAC-0004"
+    ],
+    "tags": [
+      "Vacuum System",
+      "Foreline",
+      "Pressure",
+      "High"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-VAC-0008",
+    "vendorAlarmCode": "",
+    "nameEn": "Gate Valve Open Timeout",
+    "nameCn": "闸阀开启超时",
+    "module": "Vacuum System",
+    "subsystem": "Process Chamber",
+    "severity": "Major",
+    "alarmType": "Equipment",
+    "description": "控制器已发出Gate Valve开启命令，但在规定时间内没有收到全开到位反馈。原因可能是阀体没有动作、动作受阻、气动/电气执行条件不足，也可能只是位置反馈链异常。现场排查应比较完整Pump Down曲线，确认异常首先出现在粗抽、中真空还是基础压力末段，再沿阀门、泵组、密封与Gauge逐层缩小范围。",
+    "triggerCondition": "Gate Valve Open命令有效且前置Interlock已满足，但Open Limit/Position反馈未在时间窗内到达目标。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "腔体与泵或传输腔的通道未可靠建立，抽气/传片序列会停止。",
+      "在存在压差时强行动作可能损伤阀门、密封或晶圆。",
+      "若反馈假故障，系统仍会保持保护状态，避免在阀位不确定时继续。",
+      "当前Wafer位置和两侧压力必须确认后才能决定恢复。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "阀门前置Interlock未真正满足",
+        "description": "两侧压差、相邻门阀或设备状态可能阻止阀门实际动作，即使命令已经生成。",
+        "frequency": "High",
+        "component": "Interlock Chain",
+        "check": "核对阀门许可、两侧压力、相邻阀状态和传片状态机，禁止强制Interlock。"
+      },
+      {
+        "priority": 2,
+        "title": "气动或电气执行条件不足",
+        "description": "CDA压力低、电磁阀故障或执行器供电异常会造成阀门不动或动作慢。",
+        "frequency": "Medium",
+        "component": "Valve Actuator",
+        "check": "检查CDA、Solenoid命令、电源和动作时间趋势，确认其他气动阀是否同时变慢。"
+      },
+      {
+        "priority": 3,
+        "title": "阀体受污染或机械阻力增大",
+        "description": "沉积、密封变形或导向机构阻力会使阀门无法到位。",
+        "frequency": "Low",
+        "component": "Gate Valve",
+        "check": "观察位置曲线和动作声/时间，由授权人员在安全、泄压和LOTO条件下按SOP检查。"
+      },
+      {
+        "priority": 4,
+        "title": "开到位传感器或反馈线路异常",
+        "description": "阀门可能已开但Limit Sensor、位置编码器、I/O或接线未反馈。",
+        "frequency": "Low",
+        "component": "Position Sensor",
+        "check": "比较实际Position、Open/Close Limit和PLC输入，确认信号是否矛盾或间歇跳变。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在Pump Down路径建立、腔体隔离切换或真空传片准备阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Chamber Pressure、Foreline Pressure、Valve Status放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Gate Valve Open Timeout报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：阀门前置Interlock未真正满足",
+        "action": "核对阀门许可、两侧压力、相邻阀状态和传片状态机，禁止强制Interlock。 检查CDA、Solenoid命令、电源和动作时间趋势，确认其他气动阀是否同时变慢。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Interlock Chain与Valve Actuator状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Interlock Chain或Valve Actuator出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "观察位置曲线和动作声/时间，由授权人员在安全、泄压和LOTO条件下按SOP检查。 比较实际Position、Open/Close Limit和PLC输入，确认信号是否矛盾或间歇跳变。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Gate Valve、Position Sensor及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：在压力平衡和全部Interlock正常时，Gate Valve多次受控开关均在正常时间内到位，位置反馈连续且无泄漏迹象",
+        "normalResult": "在压力平衡和全部Interlock正常时，Gate Valve多次受控开关均在正常时间内到位，位置反馈连续且无泄漏迹象，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "先确认阀门两侧压力与Wafer位置；仅允许按SOP复位阀控制器或重新执行一次受控动作，若仍不到位立即停止重复动作并升级。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认在压力平衡和全部Interlock正常时，Gate Valve多次受控开关均在正常时间内到位，位置反馈连续且无泄漏迹象。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Chamber Pressure",
+        "description": "腔体压力的实时反馈。排查时重点观察抽气斜率、稳定段波动、设定值偏差以及反馈是否出现不合理跳变。"
+      },
+      {
+        "name": "Foreline Pressure",
+        "description": "腔体与干泵之间前级管路的压力，能够反映泵组负载、排气通畅程度和前级管路沉积情况。"
+      },
+      {
+        "name": "Valve Status",
+        "description": "阀门命令、开/关到位与故障反馈的组合状态。只有命令或单个Limit信号不足以证明真实流路已建立。"
+      }
+    ],
+    "components": [
+      "Process Chamber",
+      "Vacuum Gauge",
+      "Vacuum Valve",
+      "Interlock Chain",
+      "Valve Actuator",
+      "Gate Valve",
+      "Position Sensor"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-VAC-0001",
+      "ETCH-VAC-0002",
+      "ETCH-VAC-0003",
+      "ETCH-VAC-0004"
+    ],
+    "tags": [
+      "Vacuum System",
+      "Gate",
+      "Valve",
+      "Open"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  }
+]

@@ -1,0 +1,736 @@
+[
+  {
+    "id": "ETCH-HE-0001",
+    "vendorAlarmCode": "",
+    "nameEn": "Backside Helium Leak",
+    "nameCn": "背氦泄漏",
+    "module": "Backside Helium",
+    "subsystem": "He Valve",
+    "severity": "Major",
+    "alarmType": "Process",
+    "description": "为维持设定背氦压力所需流量异常偏高，或压力无法保持，系统因此怀疑晶圆背面与ESC之间存在过大的泄漏路径。报警反映的是整个背氦密封回路，不一定只由晶圆本身造成。现场排查应比较He Pressure、Flow、Valve Output、Supply Pressure、Clamp和温度的对应关系，特别关注相同压力下流量是否偏离历史基线。",
+    "triggerCondition": "He Pressure已给定Setpoint，但He Flow、Valve Output或压力衰减达到设备定义的泄漏条件。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": true,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "晶圆背面冷却不均，ESC温度与Wafer温度可能失控。",
+      "Etch Rate、Profile和Uniformity可能因温度分布改变。",
+      "大量He进入腔体会改变Process Pressure与Plasma负载。",
+      "设备通常Abort当前Wafer，禁止通过提高He Flow继续运行。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "晶圆偏心、翘曲或背面颗粒",
+        "description": "晶圆未贴合、背面污染或形变会形成周边/局部泄漏通道。",
+        "frequency": "High",
+        "component": "Wafer",
+        "check": "比较Robot Place/Centering、分区He Flow和Clamp状态，确认是否仅特定Wafer或槽位发生。"
+      },
+      {
+        "priority": 2,
+        "title": "ESC密封面、Seal Ring或表面污染",
+        "description": "密封区域沉积、划伤或颗粒会使所有Wafer出现相似泄漏。",
+        "frequency": "Medium",
+        "component": "ESC Surface",
+        "check": "比较多片Dummy和PM前后趋势，由授权人员在安全开腔条件下检查密封区域。"
+      },
+      {
+        "priority": 3,
+        "title": "ESC夹持力不足或状态不稳定",
+        "description": "Voltage/Current异常会使晶圆不能可靠压紧密封面。",
+        "frequency": "Low",
+        "component": "ESC Power Supply",
+        "check": "同步检查Clamp Status、Voltage、Current和Leakage，判断He泄漏是否跟随夹持异常。"
+      },
+      {
+        "priority": 4,
+        "title": "He阀、管路或压力/流量测量异常",
+        "description": "阀内漏、管路接头或传感器漂移会产生假泄漏或真实回路泄漏。",
+        "frequency": "Low",
+        "component": "He Control System",
+        "check": "在批准测试条件下比较He Pressure、Flow、Valve Output和衰减趋势，由授权人员检查回路。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在ESC夹持后He建立、主工艺背面冷却或He Leak Check阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把He Pressure、He Flow、ESC Temperature放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Backside Helium Leak报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：晶圆偏心、翘曲或背面颗粒",
+        "action": "比较Robot Place/Centering、分区He Flow和Clamp状态，确认是否仅特定Wafer或槽位发生。 比较多片Dummy和PM前后趋势，由授权人员在安全开腔条件下检查密封区域。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Wafer与ESC Surface状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Wafer或ESC Surface出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "同步检查Clamp Status、Voltage、Current和Leakage，判断He泄漏是否跟随夹持异常。 在批准测试条件下比较He Pressure、Flow、Valve Output和衰减趋势，由授权人员检查回路。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "ESC Power Supply、He Control System及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：批准Dummy和产品代表片的He Pressure/Flow稳定在历史带内，各分区一致，Clamp与温度趋势正常",
+        "normalResult": "批准Dummy和产品代表片的He Pressure/Flow稳定在历史带内，各分区一致，Clamp与温度趋势正常，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "停止RF和He供给，确认晶圆与ESC状态；不要用提高He Setpoint或放宽Leak阈值继续跑片，按SOP进行密封/夹持验证。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认批准Dummy和产品代表片的He Pressure/Flow稳定在历史带内，各分区一致，Clamp与温度趋势正常。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "He Pressure",
+        "description": "晶圆背面氦气压力反馈，用于判断背面冷却是否建立以及晶圆与ESC之间的密封状态。"
+      },
+      {
+        "name": "He Flow",
+        "description": "维持背氦压力所需的供气流量。相同压力下流量显著升高，通常提示密封或晶圆贴合状态变化。"
+      },
+      {
+        "name": "ESC Temperature",
+        "description": "ESC温度反馈，反映Chiller、He背面冷却、工艺热负载和传感器状态的综合结果。"
+      }
+    ],
+    "components": [
+      "He Valve",
+      "ESC",
+      "Pressure Sensor",
+      "Wafer",
+      "ESC Surface",
+      "ESC Power Supply",
+      "He Control System"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-RF-0004",
+      "ETCH-MATCH-0001",
+      "ETCH-PLASMA-0001"
+    ],
+    "tags": [
+      "Backside Helium",
+      "Backside",
+      "Helium",
+      "Leak"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-HE-0002",
+    "vendorAlarmCode": "",
+    "nameEn": "He Supply Pressure Low",
+    "nameCn": "背氦供气压力过低",
+    "module": "Backside Helium",
+    "subsystem": "He Valve",
+    "severity": "Major",
+    "alarmType": "Facility",
+    "description": "背氦控制系统上游供气压力低，导致控制阀缺少足够压差建立或维持Wafer背面压力。该报警应与He Valve Output一起看：阀门接近全开但压力仍低，常指向供给侧。现场排查应比较He Pressure、Flow、Valve Output、Supply Pressure、Clamp和温度的对应关系，特别关注相同压力下流量是否偏离历史基线。",
+    "triggerCondition": "He Supply Pressure在待机或背氦启用期间低于设备配置的允许下限。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "He Pressure建立慢或无法达到Setpoint，触发Stabilization/Flow报警。",
+      "Wafer冷却能力下降，温度和Etch Uniformity存在风险。",
+      "如果多个腔体共用He源，可能出现系统性影响。",
+      "Process通常被禁止或Abort。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "厂务He供源或调压器压力不足",
+        "description": "源端压力、调压器或共用负载变化会导致真实供压下降。",
+        "frequency": "High",
+        "component": "He Supply",
+        "check": "检查源端/设备端压力、其他腔体状态和供源切换记录，按厂务流程确认。"
+      },
+      {
+        "priority": 2,
+        "title": "上游阀门未完全开启或气动条件异常",
+        "description": "手阀状态、自动阀或CDA异常会限制供给。",
+        "frequency": "Medium",
+        "component": "He Supply Valve",
+        "check": "核对批准阀位、Valve反馈和CDA，不擅自操作不明气路。"
+      },
+      {
+        "priority": 3,
+        "title": "过滤器/管路导通受限",
+        "description": "过滤器污染或管路局部限制会在He流动时产生压降。",
+        "frequency": "Low",
+        "component": "He Supply Line",
+        "check": "比较静态与动态Supply Pressure、Valve Output和Flow，判断是否负载下才下降。"
+      },
+      {
+        "priority": 4,
+        "title": "供压传感器或信号链故障",
+        "description": "Sensor零点、供电或PLC缩放异常可能产生假低压。",
+        "frequency": "Low",
+        "component": "He Pressure Sensor",
+        "check": "与上游独立读数、He控制能力和同源设备交叉验证。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在He系统Ready检查、Clamp后He建立或高热负载工艺阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把He Pressure、He Flow、ESC Temperature放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的He Supply Pressure Low报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：厂务He供源或调压器压力不足",
+        "action": "检查源端/设备端压力、其他腔体状态和供源切换记录，按厂务流程确认。 核对批准阀位、Valve反馈和CDA，不擅自操作不明气路。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "He Supply与He Supply Valve状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "He Supply或He Supply Valve出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "比较静态与动态Supply Pressure、Valve Output和Flow，判断是否负载下才下降。 与上游独立读数、He控制能力和同源设备交叉验证。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "He Supply Line、He Pressure Sensor及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：He Supply在最大批准负载下稳定，Valve Output有余量，He Pressure/Flow和Wafer温度可重复满足要求",
+        "normalResult": "He Supply在最大批准负载下稳定，Valve Output有余量，He Pressure/Flow和Wafer温度可重复满足要求，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "保持Process停止，由厂务/授权人员恢复供压；不得通过降低Supply Pressure联锁阈值继续生产。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认He Supply在最大批准负载下稳定，Valve Output有余量，He Pressure/Flow和Wafer温度可重复满足要求。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "He Pressure",
+        "description": "晶圆背面氦气压力反馈，用于判断背面冷却是否建立以及晶圆与ESC之间的密封状态。"
+      },
+      {
+        "name": "He Flow",
+        "description": "维持背氦压力所需的供气流量。相同压力下流量显著升高，通常提示密封或晶圆贴合状态变化。"
+      },
+      {
+        "name": "ESC Temperature",
+        "description": "ESC温度反馈，反映Chiller、He背面冷却、工艺热负载和传感器状态的综合结果。"
+      }
+    ],
+    "components": [
+      "He Valve",
+      "ESC",
+      "Pressure Sensor",
+      "He Supply",
+      "He Supply Valve",
+      "He Supply Line",
+      "He Pressure Sensor"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-HE-0001",
+      "ETCH-HE-0003",
+      "ETCH-HE-0004",
+      "ETCH-HE-0005"
+    ],
+    "tags": [
+      "Backside Helium",
+      "He",
+      "Supply",
+      "Pressure"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-HE-0003",
+    "vendorAlarmCode": "",
+    "nameEn": "He Pressure High",
+    "nameCn": "背氦压力过高",
+    "module": "Backside Helium",
+    "subsystem": "He Valve",
+    "severity": "Major",
+    "alarmType": "Process",
+    "description": "晶圆背面He Pressure高于当前Recipe或夹持状态允许的上限。高压可能来自Setpoint/控制阀异常、压力传感器假高，或在晶圆未可靠夹持时形成机械与泄漏风险。现场排查应比较He Pressure、Flow、Valve Output、Supply Pressure、Clamp和温度的对应关系，特别关注相同压力下流量是否偏离历史基线。",
+    "triggerCondition": "He Pressure Actual超过高限并持续达到报警时间，或明显高于Setpoint且阀命令未能使其下降。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": true,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "可能增大晶圆抬起、滑移或边缘泄漏风险。",
+      "过多He进入腔体会影响Pressure、Plasma和工艺重复性。",
+      "背面冷却状态偏离设计条件，Wafer温度和Uniformity可能异常。",
+      "设备通常关闭He并Abort，禁止提高Clamp电压来对抗高压。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "He Setpoint或Recipe分区配置错误",
+        "description": "错误目标、单位、Zone或晶圆类型配置会命令过高压力。",
+        "frequency": "High",
+        "component": "He Configuration",
+        "check": "核对批准Recipe、Zone、Setpoint和当前Wafer类型，不现场尝试未知参数。"
+      },
+      {
+        "priority": 2,
+        "title": "He比例阀/排气路径控制异常",
+        "description": "Valve卡滞、关闭不严或Bleed/排气受限会使压力无法下降。",
+        "frequency": "Medium",
+        "component": "He Control Valve",
+        "check": "比较Valve Command、Output、Pressure和Flow，判断阀门响应是否与控制方向一致。"
+      },
+      {
+        "priority": 3,
+        "title": "He压力传感器偏高或信号冻结",
+        "description": "零点、温度、采集或通信异常可显示假高。",
+        "frequency": "Low",
+        "component": "He Pressure Sensor",
+        "check": "比较各Zone、Flow、Valve Output和独立压力证据，确认读数是否合理更新。"
+      },
+      {
+        "priority": 4,
+        "title": "晶圆/ESC密封状态突变",
+        "description": "密封路径变化可能让控制器出现过冲或局部压力异常。",
+        "frequency": "Low",
+        "component": "Wafer and ESC",
+        "check": "检查Clamp Status、He Flow、Robot Place和分区差异，确认是否伴随晶圆位置异常。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在He Pressure建立、Step切换或主工艺压力保持阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把He Pressure、He Flow、ESC Temperature放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的He Pressure High报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：He Setpoint或Recipe分区配置错误",
+        "action": "核对批准Recipe、Zone、Setpoint和当前Wafer类型，不现场尝试未知参数。 比较Valve Command、Output、Pressure和Flow，判断阀门响应是否与控制方向一致。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "He Configuration与He Control Valve状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "He Configuration或He Control Valve出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "比较各Zone、Flow、Valve Output和独立压力证据，确认读数是否合理更新。 检查Clamp Status、He Flow、Robot Place和分区差异，确认是否伴随晶圆位置异常。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "He Pressure Sensor、Wafer and ESC及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：He Pressure平稳跟随批准Setpoint，无明显过冲，各Zone Flow与Clamp/温度正常，Qualification通过",
+        "normalResult": "He Pressure平稳跟随批准Setpoint，无明显过冲，各Zone Flow与Clamp/温度正常，Qualification通过，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "关闭He并确认压力安全释放、晶圆仍可靠夹持；未经批准不得改变Clamp/He保护参数。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认He Pressure平稳跟随批准Setpoint，无明显过冲，各Zone Flow与Clamp/温度正常，Qualification通过。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "He Pressure",
+        "description": "晶圆背面氦气压力反馈，用于判断背面冷却是否建立以及晶圆与ESC之间的密封状态。"
+      },
+      {
+        "name": "He Flow",
+        "description": "维持背氦压力所需的供气流量。相同压力下流量显著升高，通常提示密封或晶圆贴合状态变化。"
+      },
+      {
+        "name": "ESC Temperature",
+        "description": "ESC温度反馈，反映Chiller、He背面冷却、工艺热负载和传感器状态的综合结果。"
+      }
+    ],
+    "components": [
+      "He Valve",
+      "ESC",
+      "Pressure Sensor",
+      "He Configuration",
+      "He Control Valve",
+      "He Pressure Sensor",
+      "Wafer and ESC"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-HE-0001",
+      "ETCH-HE-0002",
+      "ETCH-HE-0004",
+      "ETCH-HE-0005"
+    ],
+    "tags": [
+      "Backside Helium",
+      "He",
+      "Pressure",
+      "High"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-HE-0004",
+    "vendorAlarmCode": "",
+    "nameEn": "He Flow Deviation",
+    "nameCn": "背氦流量偏差",
+    "module": "Backside Helium",
+    "subsystem": "He Valve",
+    "severity": "Major",
+    "alarmType": "Process",
+    "description": "He实际流量与系统在当前压力、分区和晶圆条件下的期望值偏差过大。流量偏高多提示泄漏或密封差，流量偏低则可能是供压、阀门、阻塞或流量传感问题。现场排查应比较He Pressure、Flow、Valve Output、Supply Pressure、Clamp和温度的对应关系，特别关注相同压力下流量是否偏离历史基线。",
+    "triggerCondition": "He Flow高于或低于设备允许带，并持续达到报警时间，或各Zone流量差异超出允许条件。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": true,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "背面冷却能力或均匀性下降，影响Wafer温度分布。",
+      "高流量可能向腔体引入额外He，改变Process Pressure。",
+      "低流量且压力不足会导致局部过热；高流量则常伴随Clamp/密封风险。",
+      "Process可能Abort并需要Wafer风险评估。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "晶圆与ESC密封状态异常",
+        "description": "偏心、翘曲、颗粒或Seal区域污染会使流量高于历史基线。",
+        "frequency": "High",
+        "component": "Wafer and ESC",
+        "check": "比较He Pressure下的Flow、各Zone差异、Clamp和Robot Place状态。"
+      },
+      {
+        "priority": 2,
+        "title": "He供压不足或阀输出饱和",
+        "description": "上游压力低会导致流量偏低且控制阀接近全开。",
+        "frequency": "Medium",
+        "component": "He Supply",
+        "check": "同步查看Supply Pressure、Valve Output和Flow，确认控制余量。"
+      },
+      {
+        "priority": 3,
+        "title": "He阀、Orifice或管路阻塞/泄漏",
+        "description": "控制阀、Bleed孔、过滤器或管路异常会改变压力—流量关系。",
+        "frequency": "Low",
+        "component": "He Flow Path",
+        "check": "与历史相同Pressure下的Flow关系比较，由授权人员按SOP检查回路。"
+      },
+      {
+        "priority": 4,
+        "title": "流量计/压力计反馈异常",
+        "description": "传感器零点、量程或通信异常可产生假偏差。",
+        "frequency": "Low",
+        "component": "He Sensor",
+        "check": "交叉比较Pressure、Flow、Valve Output和Wafer温度，确认物理表现与读数一致。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在He稳定、主工艺热负载或分区冷却控制阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把He Pressure、He Flow、ESC Temperature放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的He Flow Deviation报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：晶圆与ESC密封状态异常",
+        "action": "比较He Pressure下的Flow、各Zone差异、Clamp和Robot Place状态。 同步查看Supply Pressure、Valve Output和Flow，确认控制余量。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Wafer and ESC与He Supply状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Wafer and ESC或He Supply出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "与历史相同Pressure下的Flow关系比较，由授权人员按SOP检查回路。 交叉比较Pressure、Flow、Valve Output和Wafer温度，确认物理表现与读数一致。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "He Flow Path、He Sensor及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：相同He Pressure与Wafer条件下Flow回到历史基线，各Zone一致，Wafer温度与Process结果稳定",
+        "normalResult": "相同He Pressure与Wafer条件下Flow回到历史基线，各Zone一致，Wafer温度与Process结果稳定，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "先区分高流量泄漏型和低流量供给/阻塞型；按SOP处理后以Pressure—Flow关系及Qualification验证。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认相同He Pressure与Wafer条件下Flow回到历史基线，各Zone一致，Wafer温度与Process结果稳定。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "He Pressure",
+        "description": "晶圆背面氦气压力反馈，用于判断背面冷却是否建立以及晶圆与ESC之间的密封状态。"
+      },
+      {
+        "name": "He Flow",
+        "description": "维持背氦压力所需的供气流量。相同压力下流量显著升高，通常提示密封或晶圆贴合状态变化。"
+      },
+      {
+        "name": "ESC Temperature",
+        "description": "ESC温度反馈，反映Chiller、He背面冷却、工艺热负载和传感器状态的综合结果。"
+      }
+    ],
+    "components": [
+      "He Valve",
+      "ESC",
+      "Pressure Sensor",
+      "Wafer and ESC",
+      "He Supply",
+      "He Flow Path",
+      "He Sensor"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-HE-0001",
+      "ETCH-HE-0002",
+      "ETCH-HE-0003",
+      "ETCH-HE-0005"
+    ],
+    "tags": [
+      "Backside Helium",
+      "He",
+      "Flow",
+      "Deviation"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-HE-0005",
+    "vendorAlarmCode": "",
+    "nameEn": "He Stabilization Timeout",
+    "nameCn": "背氦稳定超时",
+    "module": "Backside Helium",
+    "subsystem": "He Valve",
+    "severity": "Major",
+    "alarmType": "Process",
+    "description": "背氦启用后，He Pressure或Flow没有在规定时间内进入并保持稳定带。它可能由供气、夹持/密封、阀门控制、分区容积和传感反馈共同造成。现场排查应比较He Pressure、Flow、Valve Output、Supply Pressure、Clamp和温度的对应关系，特别关注相同压力下流量是否偏离历史基线。",
+    "triggerCondition": "He Stabilization计时结束时Pressure/Flow仍未稳定，或短暂进入后再次离开允许范围。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": true,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "Recipe无法进入RF/Etch步骤，Cycle Time增加或Process Abort。",
+      "若强行继续，Wafer冷却与温度均匀性不可控。",
+      "可能伴随He Leak、Clamp Status或Temperature报警。",
+      "重复建立He可能掩盖间歇性Wafer贴合问题。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "晶圆夹持或密封建立慢",
+        "description": "Wafer偏心、翘曲、颗粒或Clamp响应慢会延长He稳定。",
+        "frequency": "High",
+        "component": "Wafer and ESC",
+        "check": "对齐Clamp Status、ESC Current、He Pressure/Flow和Robot Place，确认哪一项先延迟。"
+      },
+      {
+        "priority": 2,
+        "title": "He供压不足或波动",
+        "description": "上游压力和共用负载变化会使控制器难以收敛。",
+        "frequency": "Medium",
+        "component": "He Supply",
+        "check": "查看Supply Pressure与Valve Output，确认阀门是否长期接近极限。"
+      },
+      {
+        "priority": 3,
+        "title": "He控制阀迟滞或回路振荡",
+        "description": "Valve摩擦、控制参数/分区容积不匹配可能造成过冲和振荡。",
+        "frequency": "Low",
+        "component": "He Controller",
+        "check": "同步观察Command、Valve Output、Pressure和Flow，识别迟滞或周期摆动。"
+      },
+      {
+        "priority": 4,
+        "title": "He压力/流量传感器响应异常",
+        "description": "信号延迟、噪声或通信丢帧可能使完成条件无法满足。",
+        "frequency": "Low",
+        "component": "He Sensor",
+        "check": "比较各Zone、时间戳和Wafer温度响应，确认反馈连续可信。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在ESC Clamp完成后、RF开启前的He建立与稳定阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把He Pressure、He Flow、ESC Temperature放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的He Stabilization Timeout报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：晶圆夹持或密封建立慢",
+        "action": "对齐Clamp Status、ESC Current、He Pressure/Flow和Robot Place，确认哪一项先延迟。 查看Supply Pressure与Valve Output，确认阀门是否长期接近极限。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Wafer and ESC与He Supply状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Wafer and ESC或He Supply出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "同步观察Command、Valve Output、Pressure和Flow，识别迟滞或周期摆动。 比较各Zone、时间戳和Wafer温度响应，确认反馈连续可信。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "He Controller、He Sensor及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：He各Zone在历史时间内平稳稳定，Pressure/Flow/Valve Output有余量，Clamp和温度响应正常",
+        "normalResult": "He各Zone在历史时间内平稳稳定，Pressure/Flow/Valve Output有余量，Clamp和温度响应正常，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "确认Clamp、供压和阀控条件后受控重建He一次；仍超时时停止Recipe，不通过延长Timeout继续跑片。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认He各Zone在历史时间内平稳稳定，Pressure/Flow/Valve Output有余量，Clamp和温度响应正常。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "He Pressure",
+        "description": "晶圆背面氦气压力反馈，用于判断背面冷却是否建立以及晶圆与ESC之间的密封状态。"
+      },
+      {
+        "name": "He Flow",
+        "description": "维持背氦压力所需的供气流量。相同压力下流量显著升高，通常提示密封或晶圆贴合状态变化。"
+      },
+      {
+        "name": "ESC Temperature",
+        "description": "ESC温度反馈，反映Chiller、He背面冷却、工艺热负载和传感器状态的综合结果。"
+      }
+    ],
+    "components": [
+      "He Valve",
+      "ESC",
+      "Pressure Sensor",
+      "Wafer and ESC",
+      "He Supply",
+      "He Controller",
+      "He Sensor"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-HE-0001",
+      "ETCH-HE-0002",
+      "ETCH-HE-0003",
+      "ETCH-HE-0004"
+    ],
+    "tags": [
+      "Backside Helium",
+      "He",
+      "Stabilization",
+      "Timeout"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  }
+]

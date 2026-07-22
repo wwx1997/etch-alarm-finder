@@ -1,0 +1,144 @@
+[
+  {
+    "id": "ETCH-PROC-0001",
+    "vendorAlarmCode": "",
+    "nameEn": "Process Step Timeout",
+    "nameCn": "工艺步骤超时",
+    "module": "Process",
+    "subsystem": "Recipe Controller",
+    "severity": "Major",
+    "alarmType": "Process",
+    "description": "当前Recipe Step执行时间超过设备允许值，但该Step的完成条件仍未满足。超时是“结果性报警”，根因通常来自压力、气体、RF、温度、机械动作或Endpoint等依赖条件。现场排查应展开该Step的所有完成条件，找到第一个未满足的模块或反馈；Timeout本身通常是结果而不是根因。",
+    "triggerCondition": "Step Timer达到配置上限，而对应的稳定、动作到位、Endpoint或其他完成条件仍为False。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": true,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "Recipe停止或Abort，当前Wafer处于部分完成或等待状态。",
+      "若Step持续有RF/Gas/热负载，超时可能造成过度处理风险。",
+      "若是传片/泵气Step，Cycle Time和设备可用率下降。",
+      "需要根据超时Step的功能判断Wafer、设备和安全风险，不能一概而论。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "上游模块未达到完成条件",
+        "description": "Pressure、Gas、RF、温度或机械反馈持续不在允许范围，是最常见根因。",
+        "frequency": "High",
+        "component": "Dependent Module",
+        "check": "查看Step完成条件列表和首个未满足项，再回查对应模块在超时前的趋势与Alarm。"
+      },
+      {
+        "priority": 2,
+        "title": "传感器/状态反馈不可信",
+        "description": "实际动作可能已完成，但位置、压力、温度或Endpoint信号没有正确更新。",
+        "frequency": "Medium",
+        "component": "Process Sensor",
+        "check": "比较命令、实际设备表现、冗余信号和状态机时间戳，识别冻结或矛盾反馈。"
+      },
+      {
+        "priority": 3,
+        "title": "Recipe版本或完成逻辑不匹配",
+        "description": "错误Recipe、参数单位、条件组合或设备配置会造成永远无法完成。",
+        "frequency": "Low",
+        "component": "Process Recipe",
+        "check": "核对批准Recipe版本、设备选项和最近变更，不在现场直接延长Timeout掩盖问题。"
+      },
+      {
+        "priority": 4,
+        "title": "控制器负载或状态机异常",
+        "description": "PLC/上位机任务阻塞、通信延迟或状态机未跳转会导致计时继续。",
+        "frequency": "Low",
+        "component": "Equipment Controller",
+        "check": "检查PLC Heartbeat、通信Alarm、事件日志和其他Step是否同时响应迟缓。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在任一Recipe步骤的稳定、动作、Endpoint或等待完成阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Recipe Step、Process Timer、Module State放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Process Step Timeout报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：上游模块未达到完成条件",
+        "action": "查看Step完成条件列表和首个未满足项，再回查对应模块在超时前的趋势与Alarm。 比较命令、实际设备表现、冗余信号和状态机时间戳，识别冻结或矛盾反馈。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Dependent Module与Process Sensor状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Dependent Module或Process Sensor出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "核对批准Recipe版本、设备选项和最近变更，不在现场直接延长Timeout掩盖问题。 检查PLC Heartbeat、通信Alarm、事件日志和其他Step是否同时响应迟缓。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Process Recipe、Equipment Controller及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：在相同Recipe条件下该Step按历史时间完成，所有完成条件逻辑一致，相关模块趋势与Wafer Qualification正常",
+        "normalResult": "在相同Recipe条件下该Step按历史时间完成，所有完成条件逻辑一致，相关模块趋势与Wafer Qualification正常，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "先确定具体超时Step和首个未满足条件；禁止仅延长Timeout继续跑片，必须处理对应模块或Recipe配置根因。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认在相同Recipe条件下该Step按历史时间完成，所有完成条件逻辑一致，相关模块趋势与Wafer Qualification正常。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Recipe Step",
+        "description": "Alarm发生时的Recipe步骤名称/序号。它决定当时应当满足的Gas、Pressure、RF、温度和动作条件。"
+      },
+      {
+        "name": "Process Timer",
+        "description": "当前步骤或动作的累计时间。应与历史完成时间和未满足条件对应，不能仅通过延长Timeout处理。"
+      },
+      {
+        "name": "Module State",
+        "description": "模块状态机当前阶段，用于定位故障发生在初始化、动作、稳定、保持还是退出阶段。"
+      }
+    ],
+    "components": [
+      "Recipe Controller",
+      "Process Module",
+      "Endpoint System",
+      "Dependent Module",
+      "Process Sensor",
+      "Process Recipe",
+      "Equipment Controller"
+    ],
+    "relatedAlarmIds": [],
+    "tags": [
+      "Process",
+      "Process",
+      "Step",
+      "Timeout"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  }
+]

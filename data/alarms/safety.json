@@ -1,0 +1,431 @@
+[
+  {
+    "id": "ETCH-SAFE-0001",
+    "vendorAlarmCode": "",
+    "nameEn": "EMO Activated",
+    "nameCn": "紧急停止已触发",
+    "module": "Safety",
+    "subsystem": "EMO Button",
+    "severity": "Emergency",
+    "alarmType": "Safety",
+    "description": "设备或区域的紧急停止（EMO）回路已被触发，安全系统撤销运动、高压、RF、Gas和其他危险能量许可。EMO可能由人员主动按下，也可能来自回路断线或安全控制器故障，但必须先按真实紧急事件处理。任何安全信号在验证前都应按真实事件处理，由EHS或相应安全授权人员确认现场、危险能量和安全链，不得以复位代替原因调查。",
+    "triggerCondition": "任一EMO按钮、安全回路或Safety PLC输出进入紧急停止状态。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Equipment stops or process aborts",
+    "processAbort": true,
+    "waferRisk": "High",
+    "safetyRisk": "High",
+    "symptoms": [
+      "Robot、阀门和执行机构停止或进入设计的安全状态。",
+      "RF、ESC高压、Gas和Heater等危险能量被撤销。",
+      "Process立即中止，Wafer和腔体可能停在非正常中间状态。",
+      "未经现场安全确认不得释放EMO或恢复设备。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "人员因现场风险主动触发EMO",
+        "description": "可能存在人员、机械、气体、电气或设备异常，需要现场负责人确认。",
+        "frequency": "High",
+        "component": "EMO Station",
+        "check": "不要立即复位；执行厂内应急响应，确认触发人、位置和现场风险。"
+      },
+      {
+        "priority": 2,
+        "title": "机械碰撞、掉片或异常运动引发紧急停止",
+        "description": "传输事故可能需要保持现场并执行LOTO。",
+        "frequency": "Medium",
+        "component": "Motion System",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：保持机械区域隔离，记录Wafer/Robot/Valve位置，由安全和设备授权人员接管。"
+      },
+      {
+        "priority": 3,
+        "title": "气体、排风、火灾或其他安全事件联动",
+        "description": "区域系统可能通过安全链触发整机停机。",
+        "frequency": "Low",
+        "component": "Facility Safety System",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：查看Gas/Fire/Exhaust等首发安全信号，遵循EHS指挥，不自行进入区域。"
+      },
+      {
+        "priority": 4,
+        "title": "EMO回路、Safety PLC或接线故障",
+        "description": "断线、按钮触点或安全控制器故障也会Fail-safe停机。",
+        "frequency": "Low",
+        "component": "Safety PLC",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：由安全授权人员检查诊断和回路完整性，禁止短接按钮或屏蔽安全输入。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在任何设备状态，包括待机、传片、工艺和维护的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Medium"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把EMO Circuit、Safety PLC Status放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的EMO Activated报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：人员因现场风险主动触发EMO",
+        "action": "不要立即复位；执行厂内应急响应，确认触发人、位置和现场风险。 保持机械区域隔离，记录Wafer/Robot/Valve位置，由安全和设备授权人员接管。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "EMO Station与Motion System状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "EMO Station或Motion System出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "查看Gas/Fire/Exhaust等首发安全信号，遵循EHS指挥，不自行进入区域。 由安全授权人员检查诊断和回路完整性，禁止短接按钮或屏蔽安全输入。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Facility Safety System、Safety PLC及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：触发原因已由责任人员关闭，危险能量和现场状态确认，Safety PLC/EMO全链路测试按批准程序合格",
+        "normalResult": "触发原因已由责任人员关闭，危险能量和现场状态确认，Safety PLC/EMO全链路测试按批准程序合格，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "High"
+      }
+    ],
+    "recoverySuggestions": [
+      "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+      "不要绕过Interlock、屏蔽探测器、强制执行机构动作，或在未确认能量与危险介质状态时开腔。",
+      "记录Alarm时间、Wafer位置、Recipe Step、关键参数和现场可见状态，等待厂内授权响应人员接管。",
+      "等待现场负责人、EHS与设备授权人员完成安全确认；按正式EMO Recovery顺序恢复各模块，不直接一键重启Production。",
+      "只有在风险源解除、联锁链验证正常并完成厂内规定的触发原因已由责任人员关闭，危险能量和现场状态确认，Safety PLC/EMO全链路测试按批准程序合格后，才可评估恢复生产。"
+    ],
+    "parameters": [
+      {
+        "name": "EMO Circuit",
+        "description": "紧急停止双通道回路状态。任何通道断开都会触发Fail-safe停机，复位前必须查明实际触发位置和原因。"
+      },
+      {
+        "name": "Safety PLC Status",
+        "description": "安全PLC的运行状态、通道诊断和许可输出。任何Fault均应保持Fail-safe并由安全授权人员处理。"
+      }
+    ],
+    "components": [
+      "EMO Button",
+      "Safety PLC",
+      "Safety Circuit",
+      "EMO Station",
+      "Motion System",
+      "Facility Safety System"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-RF-0004",
+      "ETCH-MATCH-0001",
+      "ETCH-PLASMA-0001"
+    ],
+    "tags": [
+      "Safety",
+      "EMO",
+      "Activated"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-SAFE-0002",
+    "vendorAlarmCode": "",
+    "nameEn": "Door Interlock Open",
+    "nameCn": "门联锁打开",
+    "module": "Safety",
+    "subsystem": "Safety PLC",
+    "severity": "Critical",
+    "alarmType": "Safety",
+    "description": "设备门或防护罩联锁在不允许的状态下显示打开，或门的Open/Closed/Locked安全信号不一致。门联锁用于隔离RF、电气、高温和机械运动危险。任何安全信号在验证前都应按真实事件处理，由EHS或相应安全授权人员确认现场、危险能量和安全链，不得以复位代替原因调查。",
+    "triggerCondition": "Door Interlock输入断开、门锁未到位、信号矛盾，或设备运行中联锁状态发生变化。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Equipment stops or process aborts",
+    "processAbort": true,
+    "waferRisk": "High",
+    "safetyRisk": "High",
+    "symptoms": [
+      "RF、高压、Gas和机械运动许可被撤销。",
+      "Process可能立即Abort并保留Wafer在设备内。",
+      "若是真实开门，人员可能接近运动/能量区域。",
+      "严禁用磁铁、跳线或软件强制模拟关门。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "门/防护罩未完全关闭或锁机构未到位",
+        "description": "异物、门体偏移或锁机构问题会造成真实未锁。",
+        "frequency": "High",
+        "component": "Safety Door",
+        "check": "停止操作并从安全区域核对可见状态，不用外力压门或尝试绕过锁。"
+      },
+      {
+        "priority": 2,
+        "title": "Door Sensor、Lock Switch或接线异常",
+        "description": "Sensor偏移、触点或线缆故障会产生开门信号。",
+        "frequency": "Medium",
+        "component": "Door Interlock Sensor",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：由安全授权人员在断能条件下检查双通道信号和机械锁。"
+      },
+      {
+        "priority": 3,
+        "title": "Safety PLC输入/输出或通信故障",
+        "description": "安全控制器检测到通道不同步或自身Fault会Fail-safe。",
+        "frequency": "Low",
+        "component": "Safety PLC",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：记录Safety PLC首发诊断，不复位或屏蔽通道以恢复运行。"
+      },
+      {
+        "priority": 4,
+        "title": "振动、维护后对准或门结构变化",
+        "description": "机械对准变化可能使Interlock间歇抖动。",
+        "frequency": "Low",
+        "component": "Door Mechanism",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：比较报警与振动/门动作时间，按批准维护程序校验，不扩大Sensor容差。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在设备初始化或RF、Gas、机械运动期间的连续门联锁监控的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Medium"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Safety PLC Status、Interlock Status、EHS Signal放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Door Interlock Open报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：门/防护罩未完全关闭或锁机构未到位",
+        "action": "停止操作并从安全区域核对可见状态，不用外力压门或尝试绕过锁。 由安全授权人员在断能条件下检查双通道信号和机械锁。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Safety Door与Door Interlock Sensor状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Safety Door或Door Interlock Sensor出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "记录Safety PLC首发诊断，不复位或屏蔽通道以恢复运行。 比较报警与振动/门动作时间，按批准维护程序校验，不扩大Sensor容差。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Safety PLC、Door Mechanism及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：门机械关闭/锁定与双通道Safety信号一致，Interlock全功能测试通过且运行中无抖动",
+        "normalResult": "门机械关闭/锁定与双通道Safety信号一致，Interlock全功能测试通过且运行中无抖动，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "High"
+      }
+    ],
+    "recoverySuggestions": [
+      "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+      "不要绕过Interlock、屏蔽探测器、强制执行机构动作，或在未确认能量与危险介质状态时开腔。",
+      "记录Alarm时间、Wafer位置、Recipe Step、关键参数和现场可见状态，等待厂内授权响应人员接管。",
+      "停止进一步操作，按厂内Safety/LOTO流程由授权人员确认门与联锁；未经测试不得恢复危险能量。",
+      "只有在风险源解除、联锁链验证正常并完成厂内规定的门机械关闭/锁定与双通道Safety信号一致，Interlock全功能测试通过且运行中无抖动后，才可评估恢复生产。"
+    ],
+    "parameters": [
+      {
+        "name": "Safety PLC Status",
+        "description": "安全PLC的运行状态、通道诊断和许可输出。任何Fault均应保持Fail-safe并由安全授权人员处理。"
+      },
+      {
+        "name": "Interlock Status",
+        "description": "模块启动所需的许可条件汇总。排查时应展开到第一个未满足的原始条件，禁止直接强制总许可。"
+      },
+      {
+        "name": "EHS Signal",
+        "description": "来自厂务或EHS系统的安全许可/报警信号。信号异常时按真实安全事件处理，不能由设备侧强制恢复。"
+      }
+    ],
+    "components": [
+      "Safety PLC",
+      "Interlock Circuit",
+      "Safety Sensor",
+      "Safety Door",
+      "Door Interlock Sensor",
+      "Door Mechanism"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-SAFE-0001",
+      "ETCH-SAFE-0003"
+    ],
+    "tags": [
+      "Safety",
+      "Door",
+      "Interlock",
+      "Open"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-SAFE-0003",
+    "vendorAlarmCode": "",
+    "nameEn": "Gas Leak Detected",
+    "nameCn": "检测到气体泄漏",
+    "module": "Safety",
+    "subsystem": "Safety PLC",
+    "severity": "Emergency",
+    "alarmType": "Safety",
+    "description": "设备或厂务气体探测系统检测到气体泄漏相关信号。无论怀疑工艺气体、惰性气体还是探测器误报，在现场验证前都必须按真实泄漏和潜在人员暴露处理。任何安全信号在验证前都应按真实事件处理，由EHS或相应安全授权人员确认现场、危险能量和安全链，不得以复位代替原因调查。",
+    "triggerCondition": "Gas Detector、Gas Cabinet或Safety PLC的泄漏输入达到报警级别或自检进入Fail-safe状态。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Equipment stops or process aborts",
+    "processAbort": true,
+    "waferRisk": "High",
+    "safetyRisk": "High",
+    "symptoms": [
+      "相关Gas源自动关闭，设备进入安全停机。",
+      "可能触发声光报警、区域排风增强、疏散或应急响应。",
+      "Process中止，Wafer与Chamber状态只有在区域解除管制后才能评估。",
+      "未经EHS许可不得复位、进入或寻找泄漏点。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "设备/Gas Cabinet/管路真实泄漏",
+        "description": "接头、阀门、密封或管路故障可能释放有害、腐蚀或可燃气体。",
+        "frequency": "High",
+        "component": "Gas Delivery System",
+        "check": "立即执行厂内报警与撤离流程，由EHS/Gas应急人员检测和处置。"
+      },
+      {
+        "priority": 2,
+        "title": "排风或Abatement失效导致气体积聚",
+        "description": "安全排出/处理能力下降会使局部浓度上升。",
+        "frequency": "Medium",
+        "component": "Exhaust and Abatement",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：保持人员远离，由厂务/EHS核对排风和处理系统；禁止恢复Gas。"
+      },
+      {
+        "priority": 3,
+        "title": "探测器/采样系统故障或寿命到期",
+        "description": "Sensor、采样管、泵、校准或供电异常可能触发Fail-safe。",
+        "frequency": "Low",
+        "component": "Gas Detector",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：在按真实泄漏隔离后，由EHS认可人员使用独立方法验证环境和探测器。"
+      },
+      {
+        "priority": 4,
+        "title": "换瓶、Purge或维护作业异常",
+        "description": "作业边界/顺序异常可能产生有效短时释放。",
+        "frequency": "Low",
+        "component": "Gas Cabinet",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：核对作业许可与时间线，由现场应急负责人统一指挥。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在任何供气、Process、Purge、待机或维护阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Medium"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Safety PLC Status、Interlock Status、EHS Signal放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Gas Leak Detected报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：设备/Gas Cabinet/管路真实泄漏",
+        "action": "立即执行厂内报警与撤离流程，由EHS/Gas应急人员检测和处置。 保持人员远离，由厂务/EHS核对排风和处理系统；禁止恢复Gas。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Gas Delivery System与Exhaust and Abatement状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Gas Delivery System或Exhaust and Abatement出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "在按真实泄漏隔离后，由EHS认可人员使用独立方法验证环境和探测器。 核对作业许可与时间线，由现场应急负责人统一指挥。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Gas Detector、Gas Cabinet及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：EHS确认环境安全、泄漏源消除、排风/Abatement正常，Detector校验和Safety PLC联锁测试全部合格",
+        "normalResult": "EHS确认环境安全、泄漏源消除、排风/Abatement正常，Detector校验和Safety PLC联锁测试全部合格，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "High"
+      }
+    ],
+    "recoverySuggestions": [
+      "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+      "不要绕过Interlock、屏蔽探测器、强制执行机构动作，或在未确认能量与危险介质状态时开腔。",
+      "记录Alarm时间、Wafer位置、Recipe Step、关键参数和现场可见状态，等待厂内授权响应人员接管。",
+      "等待EHS、Gas和厂务应急团队接管；区域正式解除管制且获得许可后，才由授权人员恢复设备。",
+      "只有在风险源解除、联锁链验证正常并完成厂内规定的EHS确认环境安全、泄漏源消除、排风/Abatement正常，Detector校验和Safety PLC联锁测试全部合格后，才可评估恢复生产。"
+    ],
+    "parameters": [
+      {
+        "name": "Safety PLC Status",
+        "description": "安全PLC的运行状态、通道诊断和许可输出。任何Fault均应保持Fail-safe并由安全授权人员处理。"
+      },
+      {
+        "name": "Interlock Status",
+        "description": "模块启动所需的许可条件汇总。排查时应展开到第一个未满足的原始条件，禁止直接强制总许可。"
+      },
+      {
+        "name": "EHS Signal",
+        "description": "来自厂务或EHS系统的安全许可/报警信号。信号异常时按真实安全事件处理，不能由设备侧强制恢复。"
+      }
+    ],
+    "components": [
+      "Safety PLC",
+      "Interlock Circuit",
+      "Safety Sensor",
+      "Gas Delivery System",
+      "Exhaust and Abatement",
+      "Gas Detector",
+      "Gas Cabinet"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-SAFE-0001",
+      "ETCH-SAFE-0002"
+    ],
+    "tags": [
+      "Safety",
+      "Gas",
+      "Leak",
+      "Detected"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  }
+]

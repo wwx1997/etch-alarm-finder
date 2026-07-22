@@ -1,0 +1,584 @@
+[
+  {
+    "id": "ETCH-LL-0001",
+    "vendorAlarmCode": "",
+    "nameEn": "Load Lock Pump Down Timeout",
+    "nameCn": "过渡腔抽真空超时",
+    "module": "Load Lock",
+    "subsystem": "Load Lock",
+    "severity": "Major",
+    "alarmType": "Equipment",
+    "description": "Load Lock从大气或Vent压力开始抽气后，没有在规定时间内达到传片所需真空。它反映Load Lock密封、门/Slot Valve、泵路、压力计和放气负载的综合状态。现场排查应同时确认两侧Pressure、外门/Slot Valve、Pump/Vent路径与Wafer位置，所有开门和传片动作必须建立在压力平衡和Interlock真实满足的基础上。",
+    "triggerCondition": "Load Lock Pump Down计时结束时Pressure仍高于目标，或曲线在某压力段停滞。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "Wafer无法进入真空传输区，Cycle Time增加。",
+      "外门/Slot Valve保持Interlock，避免在压差不安全时开启。",
+      "反复抽气可能扰动颗粒并增加泵负载。",
+      "若Carrier中有产品片，等待与环境暴露时间需要评估。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "Load Lock外门、O-ring或接口密封不良",
+        "description": "门封污染、夹持不足或维护接口泄漏会造成抽气平台。",
+        "frequency": "High",
+        "component": "Load Lock Door Seal",
+        "check": "检查Door Closed/Clamp反馈、维护历史和Pump Down曲线，由授权人员按SOP检查Seal。"
+      },
+      {
+        "priority": 2,
+        "title": "泵路/软启动阀未正确建立",
+        "description": "Rough Valve、Isolation或Throttle动作不完全会限制抽速。",
+        "frequency": "Medium",
+        "component": "Load Lock Vacuum Valve",
+        "check": "核对Valve命令/反馈、Foreline和抽气阶段切换，确认没有Interlock阻止动作。"
+      },
+      {
+        "priority": 3,
+        "title": "Load Lock泵或共用Foreline能力不足",
+        "description": "Dry Pump未Ready、Foreline高或共用负载会使抽气变慢。",
+        "frequency": "Low",
+        "component": "Vacuum Pump",
+        "check": "检查Pump Ready、Foreline Pressure和其他Chamber是否同时Pump Down变慢。"
+      },
+      {
+        "priority": 4,
+        "title": "Pressure Gauge偏差或水汽/放气负载大",
+        "description": "Vent后潮气、Carrier/腔体表面放气或Gauge漂移会延长末段。",
+        "frequency": "Low",
+        "component": "Load Lock Gauge",
+        "check": "比较重复曲线、空腔/带Carrier差异和Gauge交叉读数。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在Load Lock门关闭后的软抽、粗抽和压力平衡准备阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Load Lock Pressure、Pump Down Time、Valve Status放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Load Lock Pump Down Timeout报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：Load Lock外门、O-ring或接口密封不良",
+        "action": "检查Door Closed/Clamp反馈、维护历史和Pump Down曲线，由授权人员按SOP检查Seal。 核对Valve命令/反馈、Foreline和抽气阶段切换，确认没有Interlock阻止动作。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Load Lock Door Seal与Load Lock Vacuum Valve状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Load Lock Door Seal或Load Lock Vacuum Valve出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "检查Pump Ready、Foreline Pressure和其他Chamber是否同时Pump Down变慢。 比较重复曲线、空腔/带Carrier差异和Gauge交叉读数。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Vacuum Pump、Load Lock Gauge及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：空腔及代表Carrier的Pump Down曲线与历史基线一致，门封/阀/泵/Gauge稳定且Transfer Qualification通过",
+        "normalResult": "空腔及代表Carrier的Pump Down曲线与历史基线一致，门封/阀/泵/Gauge稳定且Transfer Qualification通过，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "确认门锁、泵路和Gauge后按SOP受控重抽一次；曲线同点停滞时停止重复循环并转入Leak/Pump检查。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认空腔及代表Carrier的Pump Down曲线与历史基线一致，门封/阀/泵/Gauge稳定且Transfer Qualification通过。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Load Lock Pressure",
+        "description": "过渡腔压力反馈。需结合门阀状态、泵/放气路径和压力平衡条件判断。"
+      },
+      {
+        "name": "Pump Down Time",
+        "description": "从指定起始压力降到目标压力所需时间。应比较同一腔体、相同状态和相近维护周期的历史基线。"
+      },
+      {
+        "name": "Valve Status",
+        "description": "阀门命令、开/关到位与故障反馈的组合状态。只有命令或单个Limit信号不足以证明真实流路已建立。"
+      }
+    ],
+    "components": [
+      "Load Lock",
+      "Slot Valve",
+      "Vacuum Pump",
+      "Load Lock Door Seal",
+      "Load Lock Vacuum Valve",
+      "Load Lock Gauge"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-RF-0004",
+      "ETCH-MATCH-0001",
+      "ETCH-PLASMA-0001"
+    ],
+    "tags": [
+      "Load Lock",
+      "Load",
+      "Lock",
+      "Pump"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-LL-0002",
+    "vendorAlarmCode": "",
+    "nameEn": "Load Lock Vent Timeout",
+    "nameCn": "过渡腔放气超时",
+    "module": "Load Lock",
+    "subsystem": "Load Lock",
+    "severity": "Major",
+    "alarmType": "Equipment",
+    "description": "Load Lock执行N2/CDA等批准介质放气后，压力没有在规定时间内上升到开外门所需的平衡条件。Vent Timeout可能是供气、Vent Valve、排气路径或Pressure Gauge问题。现场排查应同时确认两侧Pressure、外门/Slot Valve、Pump/Vent路径与Wafer位置，所有开门和传片动作必须建立在压力平衡和Interlock真实满足的基础上。",
+    "triggerCondition": "Vent命令有效后，Load Lock Pressure未按预期上升或未在允许时间达到大气平衡条件。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "外门保持锁定，Wafer/Carrier无法取出。",
+      "强制开门会承受压差并损伤门机构或危及人员安全。",
+      "过快/异常Vent可能扰动颗粒或Wafer位置。",
+      "不得绕过Door Interlock或手动强开。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "Vent供气压力/流量不足",
+        "description": "N2/CDA供给、调压器或共用负载会使压力上升慢。",
+        "frequency": "High",
+        "component": "Vent Supply",
+        "check": "检查Vent Supply、Flow和其他设备状态，确认在负载时仍有足够供给。"
+      },
+      {
+        "priority": 2,
+        "title": "Vent Valve未打开或动作迟缓",
+        "description": "气动、Solenoid、阀卡滞或反馈异常会使实际Vent路径未建立。",
+        "frequency": "Medium",
+        "component": "Vent Valve",
+        "check": "比较Valve命令/反馈和Pressure上升，确认是否只有Open信号而无物理响应。"
+      },
+      {
+        "priority": 3,
+        "title": "真空隔离阀未完全关闭或泵仍连通",
+        "description": "Rough/Isolation/APC状态错误会在Vent时继续抽气。",
+        "frequency": "Low",
+        "component": "Vacuum Isolation Valve",
+        "check": "核对所有Pump Path阀位和Foreline响应，禁止在阀位不确定时强制开门。"
+      },
+      {
+        "priority": 4,
+        "title": "Load Lock Gauge读数偏低或更新异常",
+        "description": "Gauge零点、量程或通信问题会使已平衡仍显示低压。",
+        "frequency": "Low",
+        "component": "Load Lock Gauge",
+        "check": "与大气开门许可、另一Gauge和Pressure上升曲线交叉验证，不绕过压差联锁。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在真空传片完成后的Load Lock Vent与外门压力平衡阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Load Lock Pressure、Door Status、Slot Valve Status放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Load Lock Vent Timeout报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：Vent供气压力/流量不足",
+        "action": "检查Vent Supply、Flow和其他设备状态，确认在负载时仍有足够供给。 比较Valve命令/反馈和Pressure上升，确认是否只有Open信号而无物理响应。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Vent Supply与Vent Valve状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Vent Supply或Vent Valve出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "核对所有Pump Path阀位和Foreline响应，禁止在阀位不确定时强制开门。 与大气开门许可、另一Gauge和Pressure上升曲线交叉验证，不绕过压差联锁。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Vacuum Isolation Valve、Load Lock Gauge及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：Vent压力曲线平稳可重复，所有真空阀正确隔离，外门仅在确认平衡后获得许可且无颗粒/位置异常",
+        "normalResult": "Vent压力曲线平稳可重复，所有真空阀正确隔离，外门仅在确认平衡后获得许可且无颗粒/位置异常，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "保持外门关闭，确认泵路隔离与Vent供给后按SOP重试；仍未平衡时停止操作并升级，禁止强开门。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认Vent压力曲线平稳可重复，所有真空阀正确隔离，外门仅在确认平衡后获得许可且无颗粒/位置异常。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Load Lock Pressure",
+        "description": "过渡腔压力反馈。需结合门阀状态、泵/放气路径和压力平衡条件判断。"
+      },
+      {
+        "name": "Door Status",
+        "description": "门体Open、Closed和Locked等组合反馈。机械状态、传感器状态和安全PLC许可必须保持一致。"
+      },
+      {
+        "name": "Slot Valve Status",
+        "description": "Slot Valve命令、位置反馈和联锁许可，用于判断是真实阀动作失败还是前置条件未满足。"
+      }
+    ],
+    "components": [
+      "Load Lock",
+      "Door Interlock",
+      "Slot Valve",
+      "Vent Supply",
+      "Vent Valve",
+      "Vacuum Isolation Valve",
+      "Load Lock Gauge"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-LL-0001",
+      "ETCH-LL-0003",
+      "ETCH-LL-0004"
+    ],
+    "tags": [
+      "Load Lock",
+      "Load",
+      "Lock",
+      "Vent"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-LL-0003",
+    "vendorAlarmCode": "",
+    "nameEn": "Load Lock Door Interlock",
+    "nameCn": "过渡腔门联锁异常",
+    "module": "Load Lock",
+    "subsystem": "Load Lock",
+    "severity": "Critical",
+    "alarmType": "Safety",
+    "description": "Load Lock门的安全联锁链显示门未关闭/锁紧、压差条件不允许，或门状态信号彼此矛盾。门联锁用于防止真空压差、机械运动和传片状态下开门。现场排查应同时确认两侧Pressure、外门/Slot Valve、Pump/Vent路径与Wafer位置，所有开门和传片动作必须建立在压力平衡和Interlock真实满足的基础上。",
+    "triggerCondition": "Door Open/Closed/Locked Sensor、Pressure Permit或Safety PLC条件未满足，或在不允许阶段发生状态变化。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Equipment stops or process aborts",
+    "processAbort": true,
+    "waferRisk": "High",
+    "safetyRisk": "High",
+    "symptoms": [
+      "Pump Down、Vent、Slot Valve和Robot动作被禁止。",
+      "若门机械状态与信号不一致，存在压差、夹伤或部件损伤风险。",
+      "Wafer/Carrier可能滞留在Load Lock。",
+      "严禁短接门传感器、屏蔽Safety PLC或强制开门。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "门未完全关闭/锁紧或Seal区域有异物",
+        "description": "Carrier、颗粒、O-ring或门机构位置会阻止锁紧。",
+        "frequency": "High",
+        "component": "Load Lock Door",
+        "check": "不要施加强力；确认可见外部状态和Door/Clamp反馈，由授权人员按SOP处理。"
+      },
+      {
+        "priority": 2,
+        "title": "Load Lock与大气压差未满足开门条件",
+        "description": "Pressure未平衡、Gauge或Vent路径异常会合法保持锁门。",
+        "frequency": "Medium",
+        "component": "Pressure Interlock",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：核对Load Lock Pressure、Vent和Pump Isolation，绝不绕过压差许可。"
+      },
+      {
+        "priority": 3,
+        "title": "Door Sensor/Lock Actuator或CDA异常",
+        "description": "Limit Sensor、锁机构、气动供给或Solenoid问题会造成状态矛盾。",
+        "frequency": "Low",
+        "component": "Door Interlock System",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：比较Open/Closed/Locked信号、CDA和实际门状态，由授权人员在安全状态检查。"
+      },
+      {
+        "priority": 4,
+        "title": "Safety PLC/I/O或通信异常",
+        "description": "安全链输入丢失、PLC Fault或接线问题会保持Fail-safe状态。",
+        "frequency": "Low",
+        "component": "Safety PLC",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：查看安全PLC诊断和首发输入，不复位/屏蔽安全链来换取运行。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在门关闭、Pump Down许可、Vent完成或外门开启准备阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Medium"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Load Lock Pressure、Door Status、Slot Valve Status放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Load Lock Door Interlock报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：门未完全关闭/锁紧或Seal区域有异物",
+        "action": "不要施加强力；确认可见外部状态和Door/Clamp反馈，由授权人员按SOP处理。 核对Load Lock Pressure、Vent和Pump Isolation，绝不绕过压差许可。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Load Lock Door与Pressure Interlock状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Load Lock Door或Pressure Interlock出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "比较Open/Closed/Locked信号、CDA和实际门状态，由授权人员在安全状态检查。 查看安全PLC诊断和首发输入，不复位/屏蔽安全链来换取运行。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Door Interlock System、Safety PLC及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：门机械锁定、Sensor和Safety PLC状态一致，Pressure Permit逻辑正确，完整Load Lock循环重复正常",
+        "normalResult": "门机械锁定、Sensor和Safety PLC状态一致，Pressure Permit逻辑正确，完整Load Lock循环重复正常，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "High"
+      }
+    ],
+    "recoverySuggestions": [
+      "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+      "不要绕过Interlock、屏蔽探测器、强制执行机构动作，或在未确认能量与危险介质状态时开腔。",
+      "记录Alarm时间、Wafer位置、Recipe Step、关键参数和现场可见状态，等待厂内授权响应人员接管。",
+      "停止进一步操作并保持门关闭；按厂内SOP/EHS确认Pressure与机械状态，由安全授权人员恢复联锁。",
+      "只有在风险源解除、联锁链验证正常并完成厂内规定的门机械锁定、Sensor和Safety PLC状态一致，Pressure Permit逻辑正确，完整Load Lock循环重复正常后，才可评估恢复生产。"
+    ],
+    "parameters": [
+      {
+        "name": "Load Lock Pressure",
+        "description": "过渡腔压力反馈。需结合门阀状态、泵/放气路径和压力平衡条件判断。"
+      },
+      {
+        "name": "Door Status",
+        "description": "门体Open、Closed和Locked等组合反馈。机械状态、传感器状态和安全PLC许可必须保持一致。"
+      },
+      {
+        "name": "Slot Valve Status",
+        "description": "Slot Valve命令、位置反馈和联锁许可，用于判断是真实阀动作失败还是前置条件未满足。"
+      }
+    ],
+    "components": [
+      "Load Lock",
+      "Door Interlock",
+      "Slot Valve",
+      "Load Lock Door",
+      "Pressure Interlock",
+      "Door Interlock System",
+      "Safety PLC"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-LL-0001",
+      "ETCH-LL-0002",
+      "ETCH-LL-0004"
+    ],
+    "tags": [
+      "Load Lock",
+      "Load",
+      "Lock",
+      "Door"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-LL-0004",
+    "vendorAlarmCode": "",
+    "nameEn": "Load Lock Slot Valve Fault",
+    "nameCn": "过渡腔Slot Valve故障",
+    "module": "Load Lock",
+    "subsystem": "Load Lock",
+    "severity": "Major",
+    "alarmType": "Equipment",
+    "description": "Load Lock与真空传输腔之间的Slot Valve报告故障、不到位或状态不可信。阀门动作与两侧压力平衡、Robot位置和其他门阀联锁紧密相关。现场排查应同时确认两侧Pressure、外门/Slot Valve、Pump/Vent路径与Wafer位置，所有开门和传片动作必须建立在压力平衡和Interlock真实满足的基础上。",
+    "triggerCondition": "Slot Valve Open/Close命令后未到位、Controller Fault有效，或Position/Limit反馈矛盾。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "真空传片通道无法安全建立或隔离，Robot动作被禁止。",
+      "阀门附近若有晶圆/End Effector，继续动作可能造成碰撞和破片。",
+      "无法可靠隔离时Load Lock Pump/Vent序列也会停止。",
+      "必须确认两侧Pressure和Wafer/Robot位置。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "压力平衡或Robot Interlock未满足",
+        "description": "两侧压差、Robot未退出或相邻阀状态会合法阻止动作。",
+        "frequency": "High",
+        "component": "Slot Valve Interlock",
+        "check": "核对两侧Pressure、Robot Position、Wafer和所有许可，禁止强制Interlock。"
+      },
+      {
+        "priority": 2,
+        "title": "气动执行器/CDA或Solenoid异常",
+        "description": "供气低或电磁阀故障会使阀门不动/动作慢。",
+        "frequency": "Medium",
+        "component": "Slot Valve Actuator",
+        "check": "检查CDA、Solenoid、命令和动作时间，确认其他气动阀是否同时异常。"
+      },
+      {
+        "priority": 3,
+        "title": "阀体污染、卡滞或Seal损伤",
+        "description": "沉积、颗粒或机械磨损会阻止到位并可能产生泄漏。",
+        "frequency": "Low",
+        "component": "Slot Valve",
+        "check": "停止重复动作，由授权人员在Pressure安全、Robot退出和LOTO后按SOP检查。"
+      },
+      {
+        "priority": 4,
+        "title": "Position/Limit Sensor或Controller异常",
+        "description": "阀已动作但反馈开关、Encoder、I/O或控制器故障。",
+        "frequency": "Low",
+        "component": "Slot Valve Sensor",
+        "check": "比较Position、Open/Close Limit、Pressure响应和实际动作迹象，确认信号是否矛盾。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在Load Lock压力平衡、真空传片通道开启或完成后的隔离阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Load Lock Pressure、Door Status、Slot Valve Status放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Load Lock Slot Valve Fault报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：压力平衡或Robot Interlock未满足",
+        "action": "核对两侧Pressure、Robot Position、Wafer和所有许可，禁止强制Interlock。 检查CDA、Solenoid、命令和动作时间，确认其他气动阀是否同时异常。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Slot Valve Interlock与Slot Valve Actuator状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Slot Valve Interlock或Slot Valve Actuator出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "停止重复动作，由授权人员在Pressure安全、Robot退出和LOTO后按SOP检查。 比较Position、Open/Close Limit、Pressure响应和实际动作迹象，确认信号是否矛盾。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Slot Valve、Slot Valve Sensor及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：在压力平衡且Robot路径安全时阀门多次开关到位，反馈/泄漏测试正常，Dummy Transfer无干涉",
+        "normalResult": "在压力平衡且Robot路径安全时阀门多次开关到位，反馈/泄漏测试正常，Dummy Transfer无干涉，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "保持Robot和阀门停止，确认晶圆及两侧Pressure；仅由授权人员按Recovery/LOTO流程恢复。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认在压力平衡且Robot路径安全时阀门多次开关到位，反馈/泄漏测试正常，Dummy Transfer无干涉。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Load Lock Pressure",
+        "description": "过渡腔压力反馈。需结合门阀状态、泵/放气路径和压力平衡条件判断。"
+      },
+      {
+        "name": "Door Status",
+        "description": "门体Open、Closed和Locked等组合反馈。机械状态、传感器状态和安全PLC许可必须保持一致。"
+      },
+      {
+        "name": "Slot Valve Status",
+        "description": "Slot Valve命令、位置反馈和联锁许可，用于判断是真实阀动作失败还是前置条件未满足。"
+      }
+    ],
+    "components": [
+      "Load Lock",
+      "Door Interlock",
+      "Slot Valve",
+      "Slot Valve Interlock",
+      "Slot Valve Actuator",
+      "Slot Valve Sensor"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-LL-0001",
+      "ETCH-LL-0002",
+      "ETCH-LL-0003"
+    ],
+    "tags": [
+      "Load Lock",
+      "Load",
+      "Lock",
+      "Slot"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  }
+]

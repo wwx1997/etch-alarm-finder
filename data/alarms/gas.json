@@ -1,0 +1,1172 @@
+[
+  {
+    "id": "ETCH-GAS-0001",
+    "vendorAlarmCode": "",
+    "nameEn": "MFC Flow Deviation",
+    "nameCn": "MFC流量偏差",
+    "module": "Gas Delivery",
+    "subsystem": "MFC",
+    "severity": "Major",
+    "alarmType": "Process",
+    "description": "MFC实际流量与Recipe设定流量的偏差持续超出允许范围。偏差可以是实际供气/阀控问题，也可能来自MFC零点、量程、通信或标定条件，必须结合阀输出与上游压力判断。现场排查应把MFC Setpoint、Actual、Valve Output、上游供压和Chamber Pressure放在同一时间轴上，区分真实供气不足、阀控异常与测量/通信问题。",
+    "triggerCondition": "Gas Flow Actual在气体稳定或工艺期间未进入Setpoint允许带，或进入后再次持续偏离。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": true,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "反应物比例和总流量改变，可能影响Etch Rate、选择比、Profile与Uniformity。",
+      "腔体压力和APC位置会被迫补偿，可能进一步触发Pressure或Plasma报警。",
+      "特定气体偏差可能改变侧壁钝化或清洁效果。",
+      "设备通常中止当前Step，当前Wafer需要结合偏差幅度和持续时间评估。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "上游供气压力不足或波动",
+        "description": "Gas Cabinet、调压器或共用供气负载变化会让MFC失去所需压差。",
+        "frequency": "High",
+        "component": "Gas Supply",
+        "check": "观察Gas Supply Pressure与MFC Valve Output；若阀输出升高而流量仍低，优先检查上游供给。"
+      },
+      {
+        "priority": 2,
+        "title": "MFC控制阀迟滞、污染或量程使用不当",
+        "description": "阀体污染、磨损或在过低/过高量程使用会造成响应慢、过冲或持续偏差。",
+        "frequency": "Medium",
+        "component": "MFC",
+        "check": "比较Setpoint阶跃、Actual响应和Valve Output，查看是否存在迟滞、饱和或重复过冲。"
+      },
+      {
+        "priority": 3,
+        "title": "下游阀门/管路阻塞或泄漏",
+        "description": "Gas Valve未完全开启、管路沉积或旁路泄漏会改变真实流量。",
+        "frequency": "Low",
+        "component": "Gas Line",
+        "check": "核对下游阀反馈、Pressure响应和同一路气体在不同流量点的表现，由授权人员按气体SOP处理。"
+      },
+      {
+        "priority": 4,
+        "title": "零点、标定或通信数据异常",
+        "description": "MFC零点漂移、气体系数/量程配置错误或通信更新异常会产生假偏差。",
+        "frequency": "Low",
+        "component": "MFC Controller",
+        "check": "确认零流量基线、设备配置版本、通信状态和原始诊断码，不现场随意改标定系数。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在Gas Stabilization、Main Etch或Chamber Clean的流量建立与维持阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把MFC Setpoint、MFC Actual Flow、Gas Supply Pressure放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的MFC Flow Deviation报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：上游供气压力不足或波动",
+        "action": "观察Gas Supply Pressure与MFC Valve Output；若阀输出升高而流量仍低，优先检查上游供给。 比较Setpoint阶跃、Actual响应和Valve Output，查看是否存在迟滞、饱和或重复过冲。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Gas Supply与MFC状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Gas Supply或MFC出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "核对下游阀反馈、Pressure响应和同一路气体在不同流量点的表现，由授权人员按气体SOP处理。 确认零流量基线、设备配置版本、通信状态和原始诊断码，不现场随意改标定系数。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Gas Line、MFC Controller及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：多个批准流量点的Setpoint/Actual响应稳定，阀输出有合理余量，压力和Gas Ratio恢复正常且Qualification通过",
+        "normalResult": "多个批准流量点的Setpoint/Actual响应稳定，阀输出有合理余量，压力和Gas Ratio恢复正常且Qualification通过，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "确认上游供压和阀门状态正常后，可按SOP重新稳定气体；若MFC零点或阀输出异常，停止使用该气路并由授权人员处理。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认多个批准流量点的Setpoint/Actual响应稳定，阀输出有合理余量，压力和Gas Ratio恢复正常且Qualification通过。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "MFC Setpoint",
+        "description": "当前Step下发给MFC的流量目标。需要确认气体通道、单位、量程和Recipe版本均正确。"
+      },
+      {
+        "name": "MFC Actual Flow",
+        "description": "MFC实时回报的流量。重点检查相对Setpoint的偏差、响应时间、过冲、振荡以及零流量时的基线。"
+      },
+      {
+        "name": "Gas Supply Pressure",
+        "description": "进入气箱或MFC上游的供气压力。应看报警发生前是否下跌、波动，以及多路气体是否同时受影响。"
+      }
+    ],
+    "components": [
+      "MFC",
+      "Gas Valve",
+      "Gas Panel",
+      "Gas Supply",
+      "Gas Line",
+      "MFC Controller"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-GAS-0002",
+      "ETCH-RF-0004",
+      "ETCH-MATCH-0001",
+      "ETCH-PLASMA-0001"
+    ],
+    "tags": [
+      "Gas Delivery",
+      "MFC",
+      "Flow",
+      "Deviation"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-GAS-0002",
+    "vendorAlarmCode": "",
+    "nameEn": "Gas Stabilization Timeout",
+    "nameCn": "气体稳定超时",
+    "module": "Gas Delivery",
+    "subsystem": "MFC",
+    "severity": "Major",
+    "alarmType": "Process",
+    "description": "气体开启后，相关MFC流量或总流量未能在规定时间内进入并保持稳定带。它关注的是建立速度与稳定性，常见于供压不足、阀门动作慢、MFC调节振荡或压力控制耦合。现场排查应把MFC Setpoint、Actual、Valve Output、上游供压和Chamber Pressure放在同一时间轴上，区分真实供气不足、阀控异常与测量/通信问题。",
+    "triggerCondition": "Gas Stabilization计时开始后，一个或多个Gas Actual未在允许时间内稳定，或短暂进入后再次离开稳定窗口。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": true,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "Recipe无法进入点火或主工艺Step，导致Cycle Time增加或Process Abort。",
+      "气体比例在点火前不稳定可能造成Plasma点火困难或初始工艺偏差。",
+      "压力控制会随总流量波动，可能伴随APC与Chamber Pressure报警。",
+      "重复尝试会增加气体消耗，但不能解决供压或阀门根因。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "供气压力恢复慢或容量不足",
+        "description": "共用气源波动、调压器响应慢或Gas Cabinet切换会延迟流量建立。",
+        "frequency": "High",
+        "component": "Gas Supply",
+        "check": "比较供压、MFC阀输出和多路气体状态，确认是否多路同时变慢。"
+      },
+      {
+        "priority": 2,
+        "title": "MFC响应迟滞或控制振荡",
+        "description": "控制阀摩擦、传感器污染或控制回路不稳定会出现过冲后反复摆动。",
+        "frequency": "Medium",
+        "component": "MFC",
+        "check": "查看Setpoint变化后的Actual曲线、Settling Time和Valve Output，识别迟滞、过冲或周期振荡。"
+      },
+      {
+        "priority": 3,
+        "title": "气体阀门开启慢或反馈不可信",
+        "description": "隔离阀、气动阀或电磁阀动作慢，可能只有Open反馈而真实导通不足。",
+        "frequency": "Low",
+        "component": "Gas Valve",
+        "check": "核对Valve命令、到位反馈、CDA条件和压力/流量实际响应。"
+      },
+      {
+        "priority": 4,
+        "title": "Recipe切换与压力控制相互耦合",
+        "description": "大流量阶跃、APC初始位置或Step时序不合理会延长稳定时间。",
+        "frequency": "Low",
+        "component": "Process Recipe",
+        "check": "与批准Recipe和正常腔体对比Step时序、APC预置和Gas Ramp，不在现场未经验证修改参数。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在点火前、工艺Step切换或Clean步骤开始时的Gas Stabilization阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Gas Flow、Gas Pressure、Stabilization Time放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Gas Stabilization Timeout报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：供气压力恢复慢或容量不足",
+        "action": "比较供压、MFC阀输出和多路气体状态，确认是否多路同时变慢。 查看Setpoint变化后的Actual曲线、Settling Time和Valve Output，识别迟滞、过冲或周期振荡。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Gas Supply与MFC状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Gas Supply或MFC出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "核对Valve命令、到位反馈、CDA条件和压力/流量实际响应。 与批准Recipe和正常腔体对比Step时序、APC预置和Gas Ramp，不在现场未经验证修改参数。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Gas Valve、Process Recipe及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：所有气路在允许时间内平稳进入稳定带，Gas Ratio、Chamber Pressure和APC Position无持续振荡，连续运行不复发",
+        "normalResult": "所有气路在允许时间内平稳进入稳定带，Gas Ratio、Chamber Pressure和APC Position无持续振荡，连续运行不复发，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "在确认供压与阀动作正常后按批准顺序重新建立气体；若每次在同一路或同一Setpoint失败，应停止Recipe并转入MFC/阀门诊断。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认所有气路在允许时间内平稳进入稳定带，Gas Ratio、Chamber Pressure和APC Position无持续振荡，连续运行不复发。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Gas Flow",
+        "description": "相关气路的实际流量或汇总流量。应与Setpoint、阀输出、供压和Chamber Pressure同步比较。"
+      },
+      {
+        "name": "Gas Pressure",
+        "description": "气路上游或局部压力反馈。静态正常但通气后快速下降，常提示供给容量或管路导通问题。"
+      },
+      {
+        "name": "Stabilization Time",
+        "description": "相关参数从命令变化到进入并保持允许带的时间。逐步变长往往能提前暴露阀门、供给或控制性能退化。"
+      }
+    ],
+    "components": [
+      "MFC",
+      "Gas Valve",
+      "Gas Cabinet",
+      "Gas Supply",
+      "Process Recipe"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-GAS-0001",
+      "ETCH-RF-0004",
+      "ETCH-MATCH-0001",
+      "ETCH-PLASMA-0001"
+    ],
+    "tags": [
+      "Gas Delivery",
+      "Gas",
+      "Stabilization",
+      "Timeout"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-GAS-0003",
+    "vendorAlarmCode": "",
+    "nameEn": "Gas Supply Pressure Low",
+    "nameCn": "供气压力过低",
+    "module": "Gas Delivery",
+    "subsystem": "MFC",
+    "severity": "Major",
+    "alarmType": "Facility",
+    "description": "设备检测到某一路或共用气源的供气压力低于允许范围。供压低会直接限制MFC的可控能力，MFC即使把阀门完全打开也可能无法达到设定流量。现场排查应把MFC Setpoint、Actual、Valve Output、上游供压和Chamber Pressure放在同一时间轴上，区分真实供气不足、阀控异常与测量/通信问题。",
+    "triggerCondition": "Gas Supply Pressure在待机、气体开启或工艺运行期间低于低限并持续达到报警时间。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "相关气路无法稳定，可能触发MFC Flow Deviation或Gas Stabilization Timeout。",
+      "气体比例和腔体压力改变，当前Process可能中止。",
+      "若多台设备共享气源，可能是厂务级影响而非单机故障。",
+      "危险工艺气体供给异常必须依照Gas Cabinet和EHS联锁处理。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "Gas Cabinet或厂务供源不足",
+        "description": "钢瓶/源端切换、调压器、VMB或共用负载可能造成真实供压下降。",
+        "frequency": "High",
+        "component": "Gas Supply System",
+        "check": "查看上游供压、Gas Cabinet状态和同一气源其他设备，按厂务流程确认供源。"
+      },
+      {
+        "priority": 2,
+        "title": "上游手阀/自动阀未完全开启",
+        "description": "维护后阀门状态错误或气动阀动作不完全会形成局部压降。",
+        "frequency": "Medium",
+        "component": "Gas Valve",
+        "check": "核对批准的阀门状态、位置反馈和维护记录；危险气体管路只由授权人员按SOP确认。"
+      },
+      {
+        "priority": 3,
+        "title": "过滤器或管路导通受限",
+        "description": "过滤器污染、管路折损或沉积会在高流量时产生明显压降。",
+        "frequency": "Low",
+        "component": "Gas Line",
+        "check": "比较静态压力与流量开启后的动态压力，判断是否只在负载时下跌。"
+      },
+      {
+        "priority": 4,
+        "title": "压力传感器或信号链异常",
+        "description": "传感器零点、供电或模拟量输入异常可能产生假低压。",
+        "frequency": "Low",
+        "component": "Pressure Sensor",
+        "check": "与Gas Cabinet本地读数、其他压力点和MFC实际能力交叉验证。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在设备待机检查、Gas开启或高流量工艺负载阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Gas Flow、Gas Supply Pressure、Valve Status放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Gas Supply Pressure Low报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：Gas Cabinet或厂务供源不足",
+        "action": "查看上游供压、Gas Cabinet状态和同一气源其他设备，按厂务流程确认供源。 核对批准的阀门状态、位置反馈和维护记录；危险气体管路只由授权人员按SOP确认。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Gas Supply System与Gas Valve状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Gas Supply System或Gas Valve出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "比较静态压力与流量开启后的动态压力，判断是否只在负载时下跌。 与Gas Cabinet本地读数、其他压力点和MFC实际能力交叉验证。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Gas Line、Pressure Sensor及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：供气在静态与最大批准流量下均稳定，MFC阀输出不饱和，所有相关气路能重复达到Setpoint",
+        "normalResult": "供气在静态与最大批准流量下均稳定，MFC阀输出不饱和，所有相关气路能重复达到Setpoint，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "停止相关气体Step并由厂务/气体授权人员恢复供压；不要通过修改低压阈值或强制阀门来继续Production。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认供气在静态与最大批准流量下均稳定，MFC阀输出不饱和，所有相关气路能重复达到Setpoint。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Gas Flow",
+        "description": "相关气路的实际流量或汇总流量。应与Setpoint、阀输出、供压和Chamber Pressure同步比较。"
+      },
+      {
+        "name": "Gas Supply Pressure",
+        "description": "进入气箱或MFC上游的供气压力。应看报警发生前是否下跌、波动，以及多路气体是否同时受影响。"
+      },
+      {
+        "name": "Valve Status",
+        "description": "阀门命令、开/关到位与故障反馈的组合状态。只有命令或单个Limit信号不足以证明真实流路已建立。"
+      }
+    ],
+    "components": [
+      "MFC",
+      "Gas Valve",
+      "Gas Panel",
+      "Gas Supply System",
+      "Gas Line",
+      "Pressure Sensor"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-GAS-0001",
+      "ETCH-GAS-0002",
+      "ETCH-GAS-0004",
+      "ETCH-GAS-0005"
+    ],
+    "tags": [
+      "Gas Delivery",
+      "Gas",
+      "Supply",
+      "Pressure"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-GAS-0004",
+    "vendorAlarmCode": "",
+    "nameEn": "MFC Zero Error",
+    "nameCn": "MFC零点异常",
+    "module": "Gas Delivery",
+    "subsystem": "MFC",
+    "severity": "Minor",
+    "alarmType": "Equipment",
+    "description": "在应当无流量的条件下，MFC输出没有回到允许的零点范围。它可能表示传感器零点漂移，也可能是阀门内漏、管路仍有压差或零点检查条件本身不成立。现场排查应把MFC Setpoint、Actual、Valve Output、上游供压和Chamber Pressure放在同一时间轴上，区分真实供气不足、阀控异常与测量/通信问题。",
+    "triggerCondition": "Gas Valve关闭并进入零点检查状态后，MFC读数持续偏离零流量允许带。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "低流量Recipe的实际误差会被放大，导致Gas Ratio和工艺重复性下降。",
+      "若为阀门内漏，可能在非预期Step向腔体持续供气。",
+      "压力、Plasma背景和Chamber Condition可能发生缓慢变化。",
+      "设备可能禁止该MFC投入工艺，避免使用不可信的流量反馈。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "零点检查条件不满足",
+        "description": "上游/下游阀未正确关闭、管路仍在泄压或存在温度变化时，读数不代表真实零点。",
+        "frequency": "High",
+        "component": "Gas Line",
+        "check": "确认阀序、等待时间、管路压力和厂商规定的Zero条件，不在有实际流量时执行归零。"
+      },
+      {
+        "priority": 2,
+        "title": "MFC传感器零点漂移",
+        "description": "温度变化、污染、老化或安装应力会使无流量输出偏移。",
+        "frequency": "Medium",
+        "component": "MFC Sensor",
+        "check": "比较历史Zero趋势、温度和重复零点检查结果，按厂商批准程序由授权人员处理。"
+      },
+      {
+        "priority": 3,
+        "title": "MFC控制阀或隔离阀内漏",
+        "description": "阀座污染或磨损会造成真实微流量，使Zero始终偏正。",
+        "frequency": "Low",
+        "component": "MFC Valve",
+        "check": "结合腔体Pressure响应、下游Gas检测和阀关闭前后读数判断是否存在真实流动。"
+      },
+      {
+        "priority": 4,
+        "title": "信号量程/通信转换异常",
+        "description": "模拟量偏置、单位或数字通信数据异常可能造成固定偏移。",
+        "frequency": "Low",
+        "component": "MFC Controller",
+        "check": "核对原始数字诊断值、PLC换算、量程和配置版本，避免用软件补偿掩盖硬件问题。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在设备初始化、Gas关闭后或维护后的MFC Zero Check阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Gas Flow、Gas Supply Pressure、Valve Status放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的MFC Zero Error报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：零点检查条件不满足",
+        "action": "确认阀序、等待时间、管路压力和厂商规定的Zero条件，不在有实际流量时执行归零。 比较历史Zero趋势、温度和重复零点检查结果，按厂商批准程序由授权人员处理。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Gas Line与MFC Sensor状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Gas Line或MFC Sensor出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "结合腔体Pressure响应、下游Gas检测和阀关闭前后读数判断是否存在真实流动。 核对原始数字诊断值、PLC换算、量程和配置版本，避免用软件补偿掩盖硬件问题。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "MFC Valve、MFC Controller及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：在正确Zero条件下多次检查均稳定接近基线，阀关闭后腔体压力无异常变化，低流量验证与Qualification通过",
+        "normalResult": "在正确Zero条件下多次检查均稳定接近基线，阀关闭后腔体压力无异常变化，低流量验证与Qualification通过，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "先恢复正确的Zero条件再复测；若仍漂移或怀疑内漏，隔离该气路并由授权人员按危险气体/LOTO流程处理。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认在正确Zero条件下多次检查均稳定接近基线，阀关闭后腔体压力无异常变化，低流量验证与Qualification通过。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Gas Flow",
+        "description": "相关气路的实际流量或汇总流量。应与Setpoint、阀输出、供压和Chamber Pressure同步比较。"
+      },
+      {
+        "name": "Gas Supply Pressure",
+        "description": "进入气箱或MFC上游的供气压力。应看报警发生前是否下跌、波动，以及多路气体是否同时受影响。"
+      },
+      {
+        "name": "Valve Status",
+        "description": "阀门命令、开/关到位与故障反馈的组合状态。只有命令或单个Limit信号不足以证明真实流路已建立。"
+      }
+    ],
+    "components": [
+      "MFC",
+      "Gas Valve",
+      "Gas Panel",
+      "Gas Line",
+      "MFC Sensor",
+      "MFC Valve",
+      "MFC Controller"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-GAS-0001",
+      "ETCH-GAS-0002",
+      "ETCH-GAS-0003",
+      "ETCH-GAS-0005"
+    ],
+    "tags": [
+      "Gas Delivery",
+      "MFC",
+      "Zero",
+      "Error"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-GAS-0005",
+    "vendorAlarmCode": "",
+    "nameEn": "MFC Communication Lost",
+    "nameCn": "MFC通信丢失",
+    "module": "Gas Delivery",
+    "subsystem": "MFC",
+    "severity": "Major",
+    "alarmType": "Communication",
+    "description": "上位控制器与MFC之间的周期通信中断，导致流量实际值、阀状态和诊断信息不再可信。此报警不能等同于流量为零；通信丢失时，设备应按其安全设计进入受控状态。现场排查应把MFC Setpoint、Actual、Valve Output、上游供压和Chamber Pressure放在同一时间轴上，区分真实供气不足、阀控异常与测量/通信问题。",
+    "triggerCondition": "MFC心跳、轮询响应或网络节点状态在规定时间内丢失，或连续通信错误超过设备条件。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "控制系统无法确认实际流量，Process通常立即中止并关闭相关气体。",
+      "报警发生前最后一个显示值可能被冻结，不能作为当前流量依据。",
+      "同一网络上的多个MFC可能同时受影响，扩大到整套Gas系统。",
+      "危险气体状态不明时必须按设备安全状态和EHS流程处理。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "MFC供电或本体掉线",
+        "description": "电源波动、模块重启或内部故障会让节点完全离线。",
+        "frequency": "High",
+        "component": "MFC",
+        "check": "检查节点指示、供电状态和首发时间，确认是单个MFC还是整段网络同时离线。"
+      },
+      {
+        "priority": 2,
+        "title": "现场总线链路异常",
+        "description": "连接器松动、终端、屏蔽/接地或线缆问题会产生间歇通信错误。",
+        "frequency": "Medium",
+        "component": "Fieldbus",
+        "check": "查看总线错误计数、相邻节点状态和故障是否随振动/温度重复，由授权人员检查连接。"
+      },
+      {
+        "priority": 3,
+        "title": "PLC/网关或网络主站异常",
+        "description": "主站负载、网关重启或配置问题可能导致多个节点同时超时。",
+        "frequency": "Low",
+        "component": "Gas Controller",
+        "check": "核对PLC/网关状态、网络拓扑和其他MFC心跳，区分单节点与系统级故障。"
+      },
+      {
+        "priority": 4,
+        "title": "地址、波特率或配置不一致",
+        "description": "更换部件或维护后节点地址/配置错误，会使MFC本地正常但无法被主站识别。",
+        "frequency": "Low",
+        "component": "Configuration",
+        "check": "比较批准配置、备件记录和网络扫描结果，不在运行中随意更改节点参数。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在设备初始化、Gas稳定或Process运行中的连续通信监控的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Gas Flow、Gas Supply Pressure、Valve Status放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的MFC Communication Lost报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：MFC供电或本体掉线",
+        "action": "检查节点指示、供电状态和首发时间，确认是单个MFC还是整段网络同时离线。 查看总线错误计数、相邻节点状态和故障是否随振动/温度重复，由授权人员检查连接。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "MFC与Fieldbus状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "MFC或Fieldbus出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "核对PLC/网关状态、网络拓扑和其他MFC心跳，区分单节点与系统级故障。 比较批准配置、备件记录和网络扫描结果，不在运行中随意更改节点参数。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Gas Controller、Configuration及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：MFC及同网段节点持续在线，错误计数不增长，Gas命令/反馈更新正常，并完成受控气流与压力验证",
+        "normalResult": "MFC及同网段节点持续在线，错误计数不增长，Gas命令/反馈更新正常，并完成受控气流与压力验证，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "确认气体已由安全链关闭且现场无泄漏报警，再按SOP恢复供电或网络；通信恢复后必须重新验证实际流量，不能沿用冻结读数。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认MFC及同网段节点持续在线，错误计数不增长，Gas命令/反馈更新正常，并完成受控气流与压力验证。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Gas Flow",
+        "description": "相关气路的实际流量或汇总流量。应与Setpoint、阀输出、供压和Chamber Pressure同步比较。"
+      },
+      {
+        "name": "Gas Supply Pressure",
+        "description": "进入气箱或MFC上游的供气压力。应看报警发生前是否下跌、波动，以及多路气体是否同时受影响。"
+      },
+      {
+        "name": "Valve Status",
+        "description": "阀门命令、开/关到位与故障反馈的组合状态。只有命令或单个Limit信号不足以证明真实流路已建立。"
+      }
+    ],
+    "components": [
+      "MFC",
+      "Gas Valve",
+      "Gas Panel",
+      "Fieldbus",
+      "Gas Controller",
+      "Configuration"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-GAS-0001",
+      "ETCH-GAS-0002",
+      "ETCH-GAS-0003",
+      "ETCH-GAS-0004"
+    ],
+    "tags": [
+      "Gas Delivery",
+      "MFC",
+      "Communication",
+      "Lost"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-GAS-0006",
+    "vendorAlarmCode": "",
+    "nameEn": "Gas Valve Open Timeout",
+    "nameCn": "气体阀开启超时",
+    "module": "Gas Delivery",
+    "subsystem": "MFC",
+    "severity": "Major",
+    "alarmType": "Equipment",
+    "description": "控制器要求某只气体隔离阀开启，但在时间窗内没有得到到位反馈或没有观察到预期的流量/压力响应。可能是阀未动作，也可能是反馈开关误报或前置条件阻止动作。现场排查应把MFC Setpoint、Actual、Valve Output、上游供压和Chamber Pressure放在同一时间轴上，区分真实供气不足、阀控异常与测量/通信问题。",
+    "triggerCondition": "Gas Valve Open命令有效后，Open反馈、Gas Flow或下游压力没有在规定时间内达到设备判断条件。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "相关气体无法建立，Recipe停在Gas Stabilization或直接Abort。",
+      "如果阀反馈显示开但实际未导通，MFC可能长时间满输出。",
+      "如果阀实际开而反馈失败，系统仍会停机以避免气体状态不确定。",
+      "危险气体阀门状态不明时应立即按EHS和Gas系统SOP处理。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "气动供给或电磁阀异常",
+        "description": "CDA不足、Solenoid线圈或输出故障会造成执行器不动作。",
+        "frequency": "High",
+        "component": "Valve Actuator",
+        "check": "核对CDA、Solenoid命令/反馈和其他同类阀动作，危险区域只由授权人员检查。"
+      },
+      {
+        "priority": 2,
+        "title": "气体阀体卡滞或污染",
+        "description": "阀座沉积、腐蚀或长期不用会增加开启阻力。",
+        "frequency": "Medium",
+        "component": "Gas Valve",
+        "check": "观察阀动作时间、位置反馈和Gas Flow响应，按LOTO及气体安全流程处理，禁止反复冲击阀门。"
+      },
+      {
+        "priority": 3,
+        "title": "前置Interlock未满足",
+        "description": "Gas Box排风、压力、门状态或安全PLC条件会合法地阻止阀门开启。",
+        "frequency": "Low",
+        "component": "Gas Interlock",
+        "check": "检查首个未满足的Interlock和Gas Cabinet状态，不得短接或屏蔽安全条件。"
+      },
+      {
+        "priority": 4,
+        "title": "到位开关/I/O反馈异常",
+        "description": "阀可能动作但Limit Sensor、接线或PLC输入没有改变。",
+        "frequency": "Low",
+        "component": "Position Sensor",
+        "check": "比较流量/压力的真实响应与Open反馈，确认是否存在动作与信号矛盾。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在Gas Box准备、Recipe进气或Purge序列中的阀门开启动作的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Gas Flow、Gas Supply Pressure、Valve Status放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Gas Valve Open Timeout报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：气动供给或电磁阀异常",
+        "action": "核对CDA、Solenoid命令/反馈和其他同类阀动作，危险区域只由授权人员检查。 观察阀动作时间、位置反馈和Gas Flow响应，按LOTO及气体安全流程处理，禁止反复冲击阀门。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Valve Actuator与Gas Valve状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Valve Actuator或Gas Valve出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "检查首个未满足的Interlock和Gas Cabinet状态，不得短接或屏蔽安全条件。 比较流量/压力的真实响应与Open反馈，确认是否存在动作与信号矛盾。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Gas Interlock、Position Sensor及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：在全部安全条件满足时阀门受控开启，反馈与实际Gas Flow/Pressure响应一致，关闭后无内漏迹象",
+        "normalResult": "在全部安全条件满足时阀门受控开启，反馈与实际Gas Flow/Pressure响应一致，关闭后无内漏迹象，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "确认安全联锁和气体状态后仅允许一次受控重试；若阀位或气体状态仍不确定，停止操作并由Gas授权人员处理。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认在全部安全条件满足时阀门受控开启，反馈与实际Gas Flow/Pressure响应一致，关闭后无内漏迹象。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Gas Flow",
+        "description": "相关气路的实际流量或汇总流量。应与Setpoint、阀输出、供压和Chamber Pressure同步比较。"
+      },
+      {
+        "name": "Gas Supply Pressure",
+        "description": "进入气箱或MFC上游的供气压力。应看报警发生前是否下跌、波动，以及多路气体是否同时受影响。"
+      },
+      {
+        "name": "Valve Status",
+        "description": "阀门命令、开/关到位与故障反馈的组合状态。只有命令或单个Limit信号不足以证明真实流路已建立。"
+      }
+    ],
+    "components": [
+      "MFC",
+      "Gas Valve",
+      "Gas Panel",
+      "Valve Actuator",
+      "Gas Interlock",
+      "Position Sensor"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-GAS-0001",
+      "ETCH-GAS-0002",
+      "ETCH-GAS-0003",
+      "ETCH-GAS-0004"
+    ],
+    "tags": [
+      "Gas Delivery",
+      "Gas",
+      "Valve",
+      "Open"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-GAS-0007",
+    "vendorAlarmCode": "",
+    "nameEn": "N2 Purge Failure",
+    "nameCn": "氮气吹扫失败",
+    "module": "Gas Delivery",
+    "subsystem": "MFC",
+    "severity": "Critical",
+    "alarmType": "Safety",
+    "description": "设备执行N2吹扫时，流量、压力、阀状态或循环次数未满足规定条件。吹扫用于置换管路、腔体或泵路中的残余气体，失败时不能假定系统已经安全。现场排查应把MFC Setpoint、Actual、Valve Output、上游供压和Chamber Pressure放在同一时间轴上，区分真实供气不足、阀控异常与测量/通信问题。",
+    "triggerCondition": "Purge序列启动后，N2 Flow/Pressure未建立、保持时间不足、阀反馈异常或循环未在允许时间内完成。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Equipment stops or process aborts",
+    "processAbort": true,
+    "waferRisk": "High",
+    "safetyRisk": "High",
+    "symptoms": [
+      "残余工艺气体或副产物可能未被充分置换，后续Vent、维护或开腔存在风险。",
+      "Recipe、Chamber Clean或设备停机序列可能被阻止。",
+      "真空恢复和Chamber Condition可能受潮气/残气影响。",
+      "涉及危险气体或维护准备时必须保持设备隔离并按EHS流程处置。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "N2供压或流量不足",
+        "description": "厂务N2压力低、调压器或共用负载会使Purge无法达到目标。",
+        "frequency": "High",
+        "component": "N2 Supply",
+        "check": "检查N2 Pressure、Purge Flow和同源设备状态，确认供给在负载下仍稳定。"
+      },
+      {
+        "priority": 2,
+        "title": "Purge阀门未正确动作",
+        "description": "气动、Solenoid、阀卡滞或反馈异常会使实际吹扫路径未建立。",
+        "frequency": "Medium",
+        "component": "Purge Valve",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：核对阀命令、反馈和压力/流量实际响应，不以单一Open信号判断吹扫完成。"
+      },
+      {
+        "priority": 3,
+        "title": "排气或真空路径受限",
+        "description": "Isolation/APC阀位置、Foreline高压或Abatement未Ready会阻止置换气体排出。",
+        "frequency": "Low",
+        "component": "Exhaust Path",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：检查泵路、APC位置、Foreline Pressure和Abatement Ready，确认气体有安全排出路径。"
+      },
+      {
+        "priority": 4,
+        "title": "流量/压力传感器反馈异常",
+        "description": "传感器漂移或通信问题会使实际Purge正常但系统无法验证。",
+        "frequency": "Low",
+        "component": "Purge Sensor",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：用独立压力变化、阀状态和诊断码交叉判断，传感器未验证前不宣布吹扫完成。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在工艺前后、Chamber Clean、Gas Line置换或维护准备的N2 Purge阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Medium"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Gas Flow、Gas Supply Pressure、Valve Status放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的N2 Purge Failure报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：N2供压或流量不足",
+        "action": "检查N2 Pressure、Purge Flow和同源设备状态，确认供给在负载下仍稳定。 核对阀命令、反馈和压力/流量实际响应，不以单一Open信号判断吹扫完成。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "N2 Supply与Purge Valve状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "N2 Supply或Purge Valve出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "检查泵路、APC位置、Foreline Pressure和Abatement Ready，确认气体有安全排出路径。 用独立压力变化、阀状态和诊断码交叉判断，传感器未验证前不宣布吹扫完成。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Exhaust Path、Purge Sensor及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：N2供压、流量和排气路径在全部批准循环中稳定，Purge完成条件可重复满足且无残余气体/相关Alarm异常",
+        "normalResult": "N2供压、流量和排气路径在全部批准循环中稳定，Purge完成条件可重复满足且无残余气体/相关Alarm异常，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "High"
+      }
+    ],
+    "recoverySuggestions": [
+      "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+      "不要绕过Interlock、屏蔽探测器、强制执行机构动作，或在未确认能量与危险介质状态时开腔。",
+      "记录Alarm时间、Wafer位置、Recipe Step、关键参数和现场可见状态，等待厂内授权响应人员接管。",
+      "保持相关Gas关闭和设备隔离，由授权人员恢复N2与排气条件后重新执行完整Purge；不得缩短循环或跳过完成条件。",
+      "只有在风险源解除、联锁链验证正常并完成厂内规定的N2供压、流量和排气路径在全部批准循环中稳定，Purge完成条件可重复满足且无残余气体/相关Alarm异常后，才可评估恢复生产。"
+    ],
+    "parameters": [
+      {
+        "name": "Gas Flow",
+        "description": "相关气路的实际流量或汇总流量。应与Setpoint、阀输出、供压和Chamber Pressure同步比较。"
+      },
+      {
+        "name": "Gas Supply Pressure",
+        "description": "进入气箱或MFC上游的供气压力。应看报警发生前是否下跌、波动，以及多路气体是否同时受影响。"
+      },
+      {
+        "name": "Valve Status",
+        "description": "阀门命令、开/关到位与故障反馈的组合状态。只有命令或单个Limit信号不足以证明真实流路已建立。"
+      }
+    ],
+    "components": [
+      "MFC",
+      "Gas Valve",
+      "Gas Panel",
+      "N2 Supply",
+      "Purge Valve",
+      "Exhaust Path",
+      "Purge Sensor"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-GAS-0001",
+      "ETCH-GAS-0002",
+      "ETCH-GAS-0003",
+      "ETCH-GAS-0004"
+    ],
+    "tags": [
+      "Gas Delivery",
+      "N2",
+      "Purge",
+      "Failure"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-GAS-0008",
+    "vendorAlarmCode": "",
+    "nameEn": "Toxic Gas Leak Detected",
+    "nameCn": "检测到有毒气体泄漏",
+    "module": "Gas Delivery",
+    "subsystem": "MFC",
+    "severity": "Emergency",
+    "alarmType": "Safety",
+    "description": "固定式气体探测系统检测到可能的有毒气体浓度并触发设备或区域报警。这是人员安全事件，不应由设备操作人员在现场自行判断为“传感器误报”后复位。现场排查应把MFC Setpoint、Actual、Valve Output、上游供压和Chamber Pressure放在同一时间轴上，区分真实供气不足、阀控异常与测量/通信问题。",
+    "triggerCondition": "Gas Detector达到设备或厂务配置的报警级别，或安全PLC接收到有效的有毒气体泄漏联锁。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Equipment stops or process aborts",
+    "processAbort": true,
+    "waferRisk": "High",
+    "safetyRisk": "High",
+    "symptoms": [
+      "相关气体源可能自动关闭，设备和Gas Cabinet进入安全状态。",
+      "区域排风、声光报警和疏散/应急响应可能被启动。",
+      "当前Process立即中止，Wafer与设备状态需在安全团队许可后评估。",
+      "存在人员暴露风险，未经EHS许可不得接近、复位或进入相关区域。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "工艺气体真实泄漏",
+        "description": "接头、阀门、管路、Gas Box或设备内部泄漏可能使探测器读数上升。",
+        "frequency": "High",
+        "component": "Gas Delivery System",
+        "check": "不要寻找泄漏点；立即执行厂内报警、撤离和EHS响应流程，由授权应急人员确认。"
+      },
+      {
+        "priority": 2,
+        "title": "排风/Abatement能力失效",
+        "description": "Gas Box排风不足或处理系统异常可能造成气体积聚。",
+        "frequency": "Medium",
+        "component": "Exhaust System",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：保持人员远离并由EHS/厂务核对Exhaust和Abatement状态，不得绕过联锁恢复供气。"
+      },
+      {
+        "priority": 3,
+        "title": "气体探测器本体或采样系统故障",
+        "description": "传感器寿命、采样管堵塞、校准或电子故障可能触发报警，但在验证前必须按真实泄漏处理。",
+        "frequency": "Low",
+        "component": "Gas Detector",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：由EHS认可的人员使用规定方法交叉检测和检查探测器健康状态。"
+      },
+      {
+        "priority": 4,
+        "title": "维护、换瓶或吹扫事件引起浓度异常",
+        "description": "维护边界、换源或Purge流程异常可能在特定位置产生有效报警。",
+        "frequency": "Low",
+        "component": "Gas Cabinet",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：核对事件时间线和作业许可，由现场应急负责人统一指挥，禁止擅自继续作业。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在任何供气、工艺、Purge、维护或待机阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Medium"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Gas Flow、Gas Supply Pressure、Valve Status放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Toxic Gas Leak Detected报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：工艺气体真实泄漏",
+        "action": "不要寻找泄漏点；立即执行厂内报警、撤离和EHS响应流程，由授权应急人员确认。 保持人员远离并由EHS/厂务核对Exhaust和Abatement状态，不得绕过联锁恢复供气。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Gas Delivery System与Exhaust System状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Gas Delivery System或Exhaust System出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "由EHS认可的人员使用规定方法交叉检测和检查探测器健康状态。 核对事件时间线和作业许可，由现场应急负责人统一指挥，禁止擅自继续作业。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Gas Detector、Gas Cabinet及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：由EHS/厂务确认环境检测安全、泄漏源已消除、排风与探测器测试合格，安全PLC联锁按批准程序验证完成",
+        "normalResult": "由EHS/厂务确认环境检测安全、泄漏源已消除、排风与探测器测试合格，安全PLC联锁按批准程序验证完成，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "High"
+      }
+    ],
+    "recoverySuggestions": [
+      "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+      "不要绕过Interlock、屏蔽探测器、强制执行机构动作，或在未确认能量与危险介质状态时开腔。",
+      "记录Alarm时间、Wafer位置、Recipe Step、关键参数和现场可见状态，等待厂内授权响应人员接管。",
+      "等待厂内EHS、Gas团队和应急负责人接管；只有在区域解除管制并获得明确许可后，授权人员才能进行设备状态恢复。",
+      "只有在风险源解除、联锁链验证正常并完成厂内规定的由EHS/厂务确认环境检测安全、泄漏源已消除、排风与探测器测试合格，安全PLC联锁按批准程序验证完成后，才可评估恢复生产。"
+    ],
+    "parameters": [
+      {
+        "name": "Gas Flow",
+        "description": "相关气路的实际流量或汇总流量。应与Setpoint、阀输出、供压和Chamber Pressure同步比较。"
+      },
+      {
+        "name": "Gas Supply Pressure",
+        "description": "进入气箱或MFC上游的供气压力。应看报警发生前是否下跌、波动，以及多路气体是否同时受影响。"
+      },
+      {
+        "name": "Valve Status",
+        "description": "阀门命令、开/关到位与故障反馈的组合状态。只有命令或单个Limit信号不足以证明真实流路已建立。"
+      }
+    ],
+    "components": [
+      "MFC",
+      "Gas Valve",
+      "Gas Panel",
+      "Gas Delivery System",
+      "Exhaust System",
+      "Gas Detector",
+      "Gas Cabinet"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-GAS-0001",
+      "ETCH-GAS-0002",
+      "ETCH-GAS-0003",
+      "ETCH-GAS-0004"
+    ],
+    "tags": [
+      "Gas Delivery",
+      "Toxic",
+      "Gas",
+      "Leak"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  }
+]

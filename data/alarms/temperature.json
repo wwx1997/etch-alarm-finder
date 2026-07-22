@@ -1,0 +1,878 @@
+[
+  {
+    "id": "ETCH-TEMP-0001",
+    "vendorAlarmCode": "",
+    "nameEn": "ESC Temperature High",
+    "nameCn": "ESC温度过高",
+    "module": "Temperature",
+    "subsystem": "ESC",
+    "severity": "Critical",
+    "alarmType": "Safety",
+    "description": "ESC温度高于当前设备状态或Recipe允许上限。需要区分传感器显示偏高与真实热量无法带走；真实高温可能来自冷却不足、He冷却失效、长时间高功率或温控输出异常。现场排查应比较Setpoint、Actual、升降温速率、Heater/Chiller输出和热负载，区分真实热平衡异常与传感器读数失真。",
+    "triggerCondition": "ESC Temperature超过高限并持续达到报警时间，或升温速率异常且控制回路无法拉回。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Equipment stops or process aborts",
+    "processAbort": true,
+    "waferRisk": "High",
+    "safetyRisk": "High",
+    "symptoms": [
+      "Wafer温度升高，可能改变Etch Rate、选择比、光刻胶状态和Profile。",
+      "ESC、密封件和腔体部件承受额外热应力。",
+      "设备通常关闭RF/Heater并Abort当前Wafer。",
+      "高温部件未冷却前不得开腔或接触。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "冷却水/Chiller能力不足",
+        "description": "流量低、入口温度高、Chiller未Ready或换热回路受限会使热量积累。",
+        "frequency": "High",
+        "component": "Chiller and Cooling Loop",
+        "check": "检查Cooling Water Flow、供回水温度、Chiller状态和其他冷却模块Alarm。"
+      },
+      {
+        "priority": 2,
+        "title": "背氦冷却失效或晶圆贴合差",
+        "description": "He Leak、Pressure/Flow不足或Clamp异常会显著降低Wafer—ESC热传递。",
+        "frequency": "Medium",
+        "component": "Backside Helium",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：对齐He Pressure/Flow、Clamp Status和温升起点，判断高温是否跟随背氦异常。"
+      },
+      {
+        "priority": 3,
+        "title": "高RF/热负载或Recipe持续时间异常",
+        "description": "功率、Bias、Step时间或连续运行超出正常热平衡会抬高温度。",
+        "frequency": "Low",
+        "component": "Process Recipe",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：比较RF Power、Step Time、Wafer间隔和批准Recipe基线，不现场修改温控安全限。"
+      },
+      {
+        "priority": 4,
+        "title": "温度传感器或控制输出异常",
+        "description": "Sensor漂移、接触不良或Heater/Valve输出失控会产生真实或假高温。",
+        "frequency": "Low",
+        "component": "Temperature Control",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：查看Temperature Actual、Setpoint、控制输出和相邻传感器，确认热响应是否物理合理。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在晶圆工艺、Chamber Clean、高功率连续运行或待机温控阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Medium"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把ESC Temperature、Cooling Water Flow、Chiller Temperature放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的ESC Temperature High报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：冷却水/Chiller能力不足",
+        "action": "检查Cooling Water Flow、供回水温度、Chiller状态和其他冷却模块Alarm。 对齐He Pressure/Flow、Clamp Status和温升起点，判断高温是否跟随背氦异常。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Chiller and Cooling Loop与Backside Helium状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Chiller and Cooling Loop或Backside Helium出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "比较RF Power、Step Time、Wafer间隔和批准Recipe基线，不现场修改温控安全限。 查看Temperature Actual、Setpoint、控制输出和相邻传感器，确认热响应是否物理合理。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Process Recipe、Temperature Control及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：在最重批准热负载下ESC温度稳定并有控制余量，He/Chiller/RF趋势正常，Qualification通过",
+        "normalResult": "在最重批准热负载下ESC温度稳定并有控制余量，He/Chiller/RF趋势正常，Qualification通过，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "High"
+      }
+    ],
+    "recoverySuggestions": [
+      "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+      "不要绕过Interlock、屏蔽探测器、强制执行机构动作，或在未确认能量与危险介质状态时开腔。",
+      "记录Alarm时间、Wafer位置、Recipe Step、关键参数和现场可见状态，等待厂内授权响应人员接管。",
+      "停止热源并按SOP受控冷却；温度未回到安全范围前不得开腔，复发时保持非生产状态。",
+      "只有在风险源解除、联锁链验证正常并完成厂内规定的在最重批准热负载下ESC温度稳定并有控制余量，He/Chiller/RF趋势正常，Qualification通过后，才可评估恢复生产。"
+    ],
+    "parameters": [
+      {
+        "name": "ESC Temperature",
+        "description": "ESC温度反馈，反映Chiller、He背面冷却、工艺热负载和传感器状态的综合结果。"
+      },
+      {
+        "name": "Cooling Water Flow",
+        "description": "冷却水回路流量反馈。低流量可能同时影响RF、ESC、腔体壁和泵等多个模块。"
+      },
+      {
+        "name": "Chiller Temperature",
+        "description": "Chiller供液或设备入口的冷却温度。它决定温控回路可用的冷源能力，应与Return Temperature和Flow一起判断。"
+      }
+    ],
+    "components": [
+      "ESC",
+      "Chiller",
+      "Temperature Sensor",
+      "Chiller and Cooling Loop",
+      "Backside Helium",
+      "Process Recipe",
+      "Temperature Control"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-RF-0004",
+      "ETCH-MATCH-0001",
+      "ETCH-PLASMA-0001"
+    ],
+    "tags": [
+      "Temperature",
+      "ESC",
+      "Temperature",
+      "High"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-TEMP-0002",
+    "vendorAlarmCode": "",
+    "nameEn": "ESC Temperature Low",
+    "nameCn": "ESC温度过低",
+    "module": "Temperature",
+    "subsystem": "Temperature Sensor",
+    "severity": "Major",
+    "alarmType": "Process",
+    "description": "ESC温度低于当前Recipe或设备状态允许下限，可能是Chiller过冷、控制阀/Heater输出异常、Setpoint配置错误或温度测量偏低。低温同样会改变晶圆表面反应和聚合物行为。现场排查应比较Setpoint、Actual、升降温速率、Heater/Chiller输出和热负载，区分真实热平衡异常与传感器读数失真。",
+    "triggerCondition": "ESC Temperature低于低限并持续达到报警时间，或在升温/恒温阶段无法达到Setpoint。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": true,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "Etch Rate、选择比、侧壁钝化和Uniformity可能偏离基线。",
+      "表面冷凝/吸附风险可能增加，影响Chamber Condition。",
+      "温度稳定时间延长，Recipe可能Timeout或Abort。",
+      "当前Wafer需要根据低温幅度与持续Step评估。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "Chiller温度或冷却阀控制过低",
+        "description": "冷源Setpoint、比例阀或流量异常可能造成过度冷却。",
+        "frequency": "High",
+        "component": "Chiller",
+        "check": "比较Chiller Setpoint/Actual、供回水温度和Valve/Pump状态，与批准基线核对。"
+      },
+      {
+        "priority": 2,
+        "title": "Heater输出不足或加热器故障",
+        "description": "加热器未使能、功率不足或控制输出异常会导致无法升温。",
+        "frequency": "Medium",
+        "component": "ESC Heater",
+        "check": "检查Heater Output、Ready、供电和Temperature响应，确认高输出时温度是否仍不升。"
+      },
+      {
+        "priority": 3,
+        "title": "Recipe/设备温度Setpoint不匹配",
+        "description": "错误Recipe版本、阶段或单位配置可能请求异常低温。",
+        "frequency": "Low",
+        "component": "Temperature Configuration",
+        "check": "核对批准Recipe、Step和设备配置，不直接修改低温保护继续运行。"
+      },
+      {
+        "priority": 4,
+        "title": "温度传感器偏低或接触异常",
+        "description": "RTD/Thermocouple漂移、断续或安装接触变化会显示假低。",
+        "frequency": "Low",
+        "component": "Temperature Sensor",
+        "check": "比较相邻传感器、变化速率、Chiller/Heater输出和独立测量证据。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在设备暖机、Recipe温度稳定、待机或工艺恒温阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Actual Temperature、Temperature Setpoint、Cooling Water Flow放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的ESC Temperature Low报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：Chiller温度或冷却阀控制过低",
+        "action": "比较Chiller Setpoint/Actual、供回水温度和Valve/Pump状态，与批准基线核对。 检查Heater Output、Ready、供电和Temperature响应，确认高输出时温度是否仍不升。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Chiller与ESC Heater状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Chiller或ESC Heater出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "核对批准Recipe、Step和设备配置，不直接修改低温保护继续运行。 比较相邻传感器、变化速率、Chiller/Heater输出和独立测量证据。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Temperature Configuration、Temperature Sensor及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：ESC温度按批准Ramp到达并稳定在Setpoint，Heater/Chiller输出合理，多个传感器一致且Qualification通过",
+        "normalResult": "ESC温度按批准Ramp到达并稳定在Setpoint，Heater/Chiller输出合理，多个传感器一致且Qualification通过，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "确认Setpoint正确、传感器可信和冷/热源状态后按SOP重新稳定温度；未经验证不直接上产品片。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认ESC温度按批准Ramp到达并稳定在Setpoint，Heater/Chiller输出合理，多个传感器一致且Qualification通过。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Actual Temperature",
+        "description": "设备当前温度反馈。应结合Setpoint、控制输出和变化速率判断是真实温度异常、热源/冷源能力不足，还是传感器读数失真。"
+      },
+      {
+        "name": "Temperature Setpoint",
+        "description": "温控回路的目标温度。Recipe切换后的正常升降温过程不应误判为硬件故障。"
+      },
+      {
+        "name": "Cooling Water Flow",
+        "description": "冷却水回路流量反馈。低流量可能同时影响RF、ESC、腔体壁和泵等多个模块。"
+      }
+    ],
+    "components": [
+      "Temperature Sensor",
+      "Heater or Chiller",
+      "Cooling Loop",
+      "Chiller",
+      "ESC Heater",
+      "Temperature Configuration"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-TEMP-0001",
+      "ETCH-TEMP-0003",
+      "ETCH-TEMP-0004",
+      "ETCH-TEMP-0005"
+    ],
+    "tags": [
+      "Temperature",
+      "ESC",
+      "Temperature",
+      "Low"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-TEMP-0003",
+    "vendorAlarmCode": "",
+    "nameEn": "Chamber Wall Temperature High",
+    "nameCn": "腔壁温度过高",
+    "module": "Temperature",
+    "subsystem": "Temperature Sensor",
+    "severity": "Critical",
+    "alarmType": "Safety",
+    "description": "腔体壁温度高于允许上限。腔壁温度影响表面吸附、聚合物沉积和Chamber Repeatability，真实过温还可能损伤密封、线缆和邻近部件。现场排查应比较Setpoint、Actual、升降温速率、Heater/Chiller输出和热负载，区分真实热平衡异常与传感器读数失真。",
+    "triggerCondition": "Chamber Wall Temperature超过设备或当前模式高限，并持续达到报警时间。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Equipment stops or process aborts",
+    "processAbort": true,
+    "waferRisk": "High",
+    "safetyRisk": "High",
+    "symptoms": [
+      "Chamber Condition和Etch化学环境改变，可能影响CD、选择比与颗粒。",
+      "O-ring、涂层、传感器和线缆承受额外热应力。",
+      "设备可能关闭Heater/RF并中止Process。",
+      "温度未降到安全范围前不得开腔或进行维护。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "Heater输出失控或控制器异常",
+        "description": "SSR/Relay粘连、输出错误或PID失控会持续加热。",
+        "frequency": "High",
+        "component": "Chamber Heater",
+        "check": "检查Heater Command/Output、Setpoint和温升，即使命令为零仍升温时按电气安全流程处理。"
+      },
+      {
+        "priority": 2,
+        "title": "冷却水流量不足或入口温度高",
+        "description": "冷却回路受限会使腔壁无法带走RF和工艺热量。",
+        "frequency": "Medium",
+        "component": "Cooling Loop",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：检查Cooling Water Flow/Temperature、阀门和Facility报警。"
+      },
+      {
+        "priority": 3,
+        "title": "高热负载或连续Clean运行",
+        "description": "长时间高RF Clean、短Wafer间隔或Recipe异常延长会积累热量。",
+        "frequency": "Low",
+        "component": "Process Load",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：核对RF、Step Time、Clean次数和Idle恢复曲线，与批准生产节拍比较。"
+      },
+      {
+        "priority": 4,
+        "title": "壁温传感器偏高或接触变化",
+        "description": "传感器漂移、接线或安装位置变化可能造成假高或局部异常。",
+        "frequency": "Low",
+        "component": "Wall Temperature Sensor",
+        "check": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。由具备权限的人员确认：比较多区温度、控制输出和冷却趋势，确认变化速率是否合理。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在Main Etch、Chamber Clean、连续生产或待机加热阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Medium"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Actual Temperature、Temperature Setpoint、Cooling Water Flow放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Chamber Wall Temperature High报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：Heater输出失控或控制器异常",
+        "action": "检查Heater Command/Output、Setpoint和温升，即使命令为零仍升温时按电气安全流程处理。 检查Cooling Water Flow/Temperature、阀门和Facility报警。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Chamber Heater与Cooling Loop状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Chamber Heater或Cooling Loop出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "核对RF、Step Time、Clean次数和Idle恢复曲线，与批准生产节拍比较。 比较多区温度、控制输出和冷却趋势，确认变化速率是否合理。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Process Load、Wall Temperature Sensor及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+        "risk": "High"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：腔壁各Zone在最重批准负载下稳定，Heater/Cooling输出有余量，Chamber Qualification与颗粒结果正常",
+        "normalResult": "腔壁各Zone在最重批准负载下稳定，Heater/Cooling输出有余量，Chamber Qualification与颗粒结果正常，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "High"
+      }
+    ],
+    "recoverySuggestions": [
+      "停止进一步操作，保持设备和现场处于安全状态，并按照厂内SOP、EHS和LOTO流程处理。",
+      "不要绕过Interlock、屏蔽探测器、强制执行机构动作，或在未确认能量与危险介质状态时开腔。",
+      "记录Alarm时间、Wafer位置、Recipe Step、关键参数和现场可见状态，等待厂内授权响应人员接管。",
+      "停止热源并受控冷却；确认温度下降趋势和部件安全后再按SOP评估复位，禁止通过提高过温限继续运行。",
+      "只有在风险源解除、联锁链验证正常并完成厂内规定的腔壁各Zone在最重批准负载下稳定，Heater/Cooling输出有余量，Chamber Qualification与颗粒结果正常后，才可评估恢复生产。"
+    ],
+    "parameters": [
+      {
+        "name": "Actual Temperature",
+        "description": "设备当前温度反馈。应结合Setpoint、控制输出和变化速率判断是真实温度异常、热源/冷源能力不足，还是传感器读数失真。"
+      },
+      {
+        "name": "Temperature Setpoint",
+        "description": "温控回路的目标温度。Recipe切换后的正常升降温过程不应误判为硬件故障。"
+      },
+      {
+        "name": "Cooling Water Flow",
+        "description": "冷却水回路流量反馈。低流量可能同时影响RF、ESC、腔体壁和泵等多个模块。"
+      }
+    ],
+    "components": [
+      "Temperature Sensor",
+      "Heater or Chiller",
+      "Cooling Loop",
+      "Chamber Heater",
+      "Process Load",
+      "Wall Temperature Sensor"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-TEMP-0001",
+      "ETCH-TEMP-0002",
+      "ETCH-TEMP-0004",
+      "ETCH-TEMP-0005"
+    ],
+    "tags": [
+      "Temperature",
+      "Chamber",
+      "Wall",
+      "Temperature"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-TEMP-0004",
+    "vendorAlarmCode": "",
+    "nameEn": "Heater Fault",
+    "nameCn": "加热器故障",
+    "module": "Temperature",
+    "subsystem": "Temperature Sensor",
+    "severity": "Major",
+    "alarmType": "Equipment",
+    "description": "温控系统检测到加热器、功率驱动或加热回路无法按命令工作。既可能是开路/短路、SSR/Relay或供电问题，也可能是温度传感器使控制器作出错误判断。现场排查应比较Setpoint、Actual、升降温速率、Heater/Chiller输出和热负载，区分真实热平衡异常与传感器读数失真。",
+    "triggerCondition": "Heater Ready/Fault有效，输出命令与电流/温升不一致，或驱动器自检失败。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "ESC或Chamber温度无法达到/维持Setpoint，Recipe延迟或Abort。",
+      "温度分区不均会造成Wafer Uniformity和Chamber Condition风险。",
+      "短路或输出失控可能发展为过温，需要电气安全响应。",
+      "不得带电测量或绕过Heater保护。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "Heater元件开路、短路或绝缘异常",
+        "description": "加热元件老化或损伤会使电流与命令不一致。",
+        "frequency": "High",
+        "component": "Heater Element",
+        "check": "断能LOTO后由电气授权人员按SOP检查，运行中只记录Current/Output和温度趋势。"
+      },
+      {
+        "priority": 2,
+        "title": "SSR/Relay/功率驱动故障",
+        "description": "驱动器不开、粘连或内部Fault会造成不加热或持续加热。",
+        "frequency": "Medium",
+        "component": "Heater Driver",
+        "check": "比较Command、Output Current和温升；命令为零仍升温时立即按过温边界处理。"
+      },
+      {
+        "priority": 3,
+        "title": "交流供电、保险或接线异常",
+        "description": "输入电源、Fuse或端子问题可使一组或多个Zone失效。",
+        "frequency": "Low",
+        "component": "Heater Power",
+        "check": "检查电源/控制器报警和受影响Zone范围，由授权人员在断能状态处理。"
+      },
+      {
+        "priority": 4,
+        "title": "温度传感器/控制器反馈异常",
+        "description": "错误温度会让控制器错误地禁止或持续驱动Heater。",
+        "frequency": "Low",
+        "component": "Temperature Controller",
+        "check": "交叉比较各Zone、Actual、Setpoint和Output，确认传感器可信。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在设备暖机、Temperature Stabilization或工艺恒温阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Actual Temperature、Temperature Setpoint、Cooling Water Flow放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Heater Fault报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：Heater元件开路、短路或绝缘异常",
+        "action": "断能LOTO后由电气授权人员按SOP检查，运行中只记录Current/Output和温度趋势。 比较Command、Output Current和温升；命令为零仍升温时立即按过温边界处理。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Heater Element与Heater Driver状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Heater Element或Heater Driver出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "检查电源/控制器报警和受影响Zone范围，由授权人员在断能状态处理。 交叉比较各Zone、Actual、Setpoint和Output，确认传感器可信。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Heater Power、Temperature Controller及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：各Zone输出与温升关系合理，温度按Ramp稳定，驱动无Fault且Qualification通过",
+        "normalResult": "各Zone输出与温升关系合理，温度按Ramp稳定，驱动无Fault且Qualification通过，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "撤销加热输出并按电气LOTO处理；仅在加热回路与温度传感器验证正常后执行受控暖机。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认各Zone输出与温升关系合理，温度按Ramp稳定，驱动无Fault且Qualification通过。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Actual Temperature",
+        "description": "设备当前温度反馈。应结合Setpoint、控制输出和变化速率判断是真实温度异常、热源/冷源能力不足，还是传感器读数失真。"
+      },
+      {
+        "name": "Temperature Setpoint",
+        "description": "温控回路的目标温度。Recipe切换后的正常升降温过程不应误判为硬件故障。"
+      },
+      {
+        "name": "Cooling Water Flow",
+        "description": "冷却水回路流量反馈。低流量可能同时影响RF、ESC、腔体壁和泵等多个模块。"
+      }
+    ],
+    "components": [
+      "Temperature Sensor",
+      "Heater or Chiller",
+      "Cooling Loop",
+      "Heater Element",
+      "Heater Driver",
+      "Heater Power",
+      "Temperature Controller"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-TEMP-0001",
+      "ETCH-TEMP-0002",
+      "ETCH-TEMP-0003",
+      "ETCH-TEMP-0005"
+    ],
+    "tags": [
+      "Temperature",
+      "Heater",
+      "Fault"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-TEMP-0005",
+    "vendorAlarmCode": "",
+    "nameEn": "Chiller Not Ready",
+    "nameCn": "冷水机未就绪",
+    "module": "Temperature",
+    "subsystem": "Temperature Sensor",
+    "severity": "Major",
+    "alarmType": "Facility",
+    "description": "设备需要冷源时，Chiller没有提供Ready许可。Ready通常综合压缩机/泵、流量、供液温度、液位、压力、通信和内部保护，需读取Chiller首发故障。现场排查应比较Setpoint、Actual、升降温速率、Heater/Chiller输出和热负载，区分真实热平衡异常与传感器读数失真。",
+    "triggerCondition": "设备初始化或热负载开始前Chiller Ready为False，或运行中Ready丢失。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "ESC、RF、腔体或其他热负载模块可能被禁止运行。",
+      "运行中丢失冷却会造成温度快速上升和Process Abort。",
+      "多个模块报警可能是同一Chiller/Facility根因。",
+      "未确认冷却恢复前不得重新开启高功率设备。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "Chiller内部保护或故障",
+        "description": "高/低压、过温、泵故障、液位或制冷回路异常会取消Ready。",
+        "frequency": "High",
+        "component": "Chiller",
+        "check": "读取Chiller本地首发Alarm、供回液温度、压力、流量和运行历史。"
+      },
+      {
+        "priority": 2,
+        "title": "冷却液流量/液位不足或回路受限",
+        "description": "泄漏、气泡、过滤器/阀门或泵能力会影响循环。",
+        "frequency": "Medium",
+        "component": "Cooling Loop",
+        "check": "检查Flow、Pressure、Level和多模块温度，按厂务/维护流程确认回路。"
+      },
+      {
+        "priority": 3,
+        "title": "Facility水、电或环境条件异常",
+        "description": "厂务冷却水、供电或环境温度问题可能影响Chiller。",
+        "frequency": "Low",
+        "component": "Facility Supply",
+        "check": "查看Facility报警和其他Chiller/设备是否同时受影响，联系厂务。"
+      },
+      {
+        "priority": 4,
+        "title": "通信或Remote控制状态异常",
+        "description": "Chiller本地运行但Remote/通信/Ready I/O异常会让设备判定Not Ready。",
+        "frequency": "Low",
+        "component": "Chiller Controller",
+        "check": "比较本地面板、Remote模式、心跳和PLC输入，区分真实冷却失效与反馈故障。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在设备初始化、高功率模块启用前或持续工艺运行期间的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Actual Temperature、Temperature Setpoint、Cooling Water Flow放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Chiller Not Ready报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：Chiller内部保护或故障",
+        "action": "读取Chiller本地首发Alarm、供回液温度、压力、流量和运行历史。 检查Flow、Pressure、Level和多模块温度，按厂务/维护流程确认回路。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Chiller与Cooling Loop状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Chiller或Cooling Loop出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "查看Facility报警和其他Chiller/设备是否同时受影响，联系厂务。 比较本地面板、Remote模式、心跳和PLC输入，区分真实冷却失效与反馈故障。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Facility Supply、Chiller Controller及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：Chiller在最大批准热负载下持续Ready，供回液温度/流量/压力稳定，相关模块温度正常",
+        "normalResult": "Chiller在最大批准热负载下持续Ready，供回液温度/流量/压力稳定，相关模块温度正常，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "关闭受影响热源，由授权人员恢复Chiller并观察稳定时间；不得仅强制Ready信号启动RF/Heater。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认Chiller在最大批准热负载下持续Ready，供回液温度/流量/压力稳定，相关模块温度正常。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Actual Temperature",
+        "description": "设备当前温度反馈。应结合Setpoint、控制输出和变化速率判断是真实温度异常、热源/冷源能力不足，还是传感器读数失真。"
+      },
+      {
+        "name": "Temperature Setpoint",
+        "description": "温控回路的目标温度。Recipe切换后的正常升降温过程不应误判为硬件故障。"
+      },
+      {
+        "name": "Cooling Water Flow",
+        "description": "冷却水回路流量反馈。低流量可能同时影响RF、ESC、腔体壁和泵等多个模块。"
+      }
+    ],
+    "components": [
+      "Temperature Sensor",
+      "Heater or Chiller",
+      "Cooling Loop",
+      "Chiller",
+      "Facility Supply",
+      "Chiller Controller"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-TEMP-0001",
+      "ETCH-TEMP-0002",
+      "ETCH-TEMP-0003",
+      "ETCH-TEMP-0004"
+    ],
+    "tags": [
+      "Temperature",
+      "Chiller",
+      "Not",
+      "Ready"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  },
+  {
+    "id": "ETCH-TEMP-0006",
+    "vendorAlarmCode": "",
+    "nameEn": "Thermocouple Fault",
+    "nameCn": "热电偶故障",
+    "module": "Temperature",
+    "subsystem": "Temperature Sensor",
+    "severity": "Major",
+    "alarmType": "Equipment",
+    "description": "热电偶信号开路、短路、越界、固定不变或与其他温度信息明显矛盾，使温控系统无法可信判断实际温度。该报警可能来自传感元件、补偿导线、接线、采集通道或配置。现场排查应比较Setpoint、Actual、升降温速率、Heater/Chiller输出和热负载，区分真实热平衡异常与传感器读数失真。",
+    "triggerCondition": "Thermocouple输入超出有效电压/温度范围、变化率不合理、自检失败或与冗余传感器偏差过大。 Alarm的具体判定窗口、允许偏差和持续时间由设备配置或Recipe决定，应以经批准的设备手册和厂内标准为准。",
+    "equipmentAction": "Process may abort",
+    "processAbort": false,
+    "waferRisk": "Medium",
+    "safetyRisk": "Low",
+    "symptoms": [
+      "对应温控Zone可能关闭Heater或进入保护，Recipe无法继续。",
+      "若信号假低，控制器可能错误增加加热，因此系统通常联锁停机。",
+      "温度数据失真会影响Wafer风险评估和Chamber Condition判断。",
+      "不得用固定值、跳线或屏蔽报警替代真实传感器。"
+    ],
+    "possibleCauses": [
+      {
+        "priority": 1,
+        "title": "Thermocouple元件开路/短路或老化",
+        "description": "测温结损坏会产生越界或漂移信号。",
+        "frequency": "High",
+        "component": "Thermocouple",
+        "check": "比较原始mV/诊断码和温度变化，由授权人员在断能安全状态检查。"
+      },
+      {
+        "priority": 2,
+        "title": "补偿导线、接头或极性异常",
+        "description": "接头松动、腐蚀、错误线材/极性会造成跳变和偏差。",
+        "frequency": "Medium",
+        "component": "Thermocouple Wiring",
+        "check": "检查受影响Zone、维护记录和信号随振动/温度变化，由电气授权人员处理。"
+      },
+      {
+        "priority": 3,
+        "title": "采集模块或冷端补偿故障",
+        "description": "I/O通道、冷端温度或供电异常会影响一个或多个通道。",
+        "frequency": "Low",
+        "component": "Temperature Input Module",
+        "check": "比较同模块多通道、冷端补偿和PLC诊断，确认是单传感器还是采集模块问题。"
+      },
+      {
+        "priority": 4,
+        "title": "传感器类型/量程配置不一致",
+        "description": "更换或软件变更后K/J等类型、单位或范围错误会造成不合理读数。",
+        "frequency": "Low",
+        "component": "Temperature Configuration",
+        "check": "核对批准配置和备件记录，不通过软件Offset掩盖配置/硬件错误。"
+      }
+    ],
+    "troubleshootingSteps": [
+      {
+        "step": 1,
+        "title": "锁定发生阶段并保存现场",
+        "action": "确认报警发生在设备自检、暖机或任何温度闭环运行阶段的哪个时点；记录Recipe、Step、Wafer位置、前后伴随Alarm，并保存报警前后趋势。不要在记录完成前连续Reset，以免关键状态被覆盖。",
+        "normalResult": "发生阶段明确，Wafer与各模块状态能够对应，报警前后的命令和反馈记录连续。",
+        "abnormalResult": "报警时间、Recipe Step或Wafer位置无法确认，或者现场已因多次复位而失去原始状态。",
+        "nextAction": "先补齐事件时间线；如果当前晶圆位置不确定，停止自动动作并按厂内晶圆确认流程处理。",
+        "risk": "Low"
+      },
+      {
+        "step": 2,
+        "title": "比较关键参数的时间关系",
+        "action": "把Actual Temperature、Temperature Setpoint、Cooling Water Flow放在同一时间轴上，与同腔体、相同Recipe和相近维护周期的正常记录比较。重点看谁先偏离、偏离是瞬时还是持续，以及命令变化后反馈是否跟随。",
+        "normalResult": "参数变化顺序符合工艺逻辑，命令与反馈一致，短时过渡后能回到设备允许范围。",
+        "abnormalResult": "出现持续偏差、反馈跳变、锯齿振荡、响应明显变慢，或某一参数先于其余信号异常。",
+        "nextAction": "优先沿“最先异常”的信号检查，不要只处理最后出现的Thermocouple Fault报警。",
+        "risk": "Low"
+      },
+      {
+        "step": 3,
+        "title": "排除高频原因：Thermocouple元件开路/短路或老化",
+        "action": "比较原始mV/诊断码和温度变化，由授权人员在断能安全状态检查。 检查受影响Zone、维护记录和信号随振动/温度变化，由电气授权人员处理。 用实际反馈、历史基线和伴随Alarm相互印证。",
+        "normalResult": "Thermocouple与Thermocouple Wiring状态正常，相关命令和反馈一致，没有发现泄漏、卡滞、供给不足或明显漂移证据。",
+        "abnormalResult": "Thermocouple或Thermocouple Wiring出现未就绪、反馈不一致、趋势恶化，且时间点能够解释当前报警。",
+        "nextAction": "保留证据并按厂内SOP处理已确认的上游条件；处理后不要直接恢复生产，继续完成验证步骤。",
+        "risk": "Medium"
+      },
+      {
+        "step": 4,
+        "title": "核对部件状态与测量可信度",
+        "action": "比较同模块多通道、冷端补偿和PLC诊断，确认是单传感器还是采集模块问题。 核对批准配置和备件记录，不通过软件Offset掩盖配置/硬件错误。 如果显示值与设备实际表现矛盾，应把传感器、通信和控制状态作为独立故障方向。",
+        "normalResult": "Temperature Input Module、Temperature Configuration及其通信状态正常，反馈与设备实际动作相符。",
+        "abnormalResult": "发现模块离线、位置/状态反馈矛盾、传感器零点异常，或硬件故障在不同Recipe下重复出现。",
+        "nextAction": "停止连续复位，保留报警、趋势和现场状态，按厂内SOP升级给高级EE或Vendor。",
+        "risk": "Medium"
+      },
+      {
+        "step": 5,
+        "title": "验证恢复条件而不是只看Alarm消失",
+        "action": "在完成授权范围内的处置后，先确认Wafer、腔体和相关模块状态，再按厂内流程执行空跑、Dummy Wafer或Qualification。验证目标：热电偶原始信号连续、与参考/相邻Zone一致，温控输出响应合理，完整热循环与Qualification通过",
+        "normalResult": "热电偶原始信号连续、与参考/相邻Zone一致，温控输出响应合理，完整热循环与Qualification通过，且观察窗口内没有新增相关Alarm。",
+        "abnormalResult": "报警复发、参数仍偏离历史基线、Qualification不通过，或当前Wafer状态无法确认。",
+        "nextAction": "保持设备非生产状态，记录复发条件和已执行项目，联系高级EE或Vendor继续处理。",
+        "risk": "Medium"
+      }
+    ],
+    "recoverySuggestions": [
+      "确认当前Wafer、Chamber和相关模块状态，先保存报警记录与关键趋势，避免连续Reset覆盖证据。",
+      "关闭对应加热回路并按电气安全流程处理；传感器与采集通道验证完成前不得恢复闭环控制。",
+      "仅在厂内授权范围内执行复位、重新初始化或Recipe重跑；不得修改安全参数或用强制信号绕过完成条件。",
+      "按厂内流程执行空跑、Dummy Wafer或Qualification，确认热电偶原始信号连续、与参考/相邻Zone一致，温控输出响应合理，完整热循环与Qualification通过。",
+      "同一条件再次发生时停止Production，附上发生频率、Recipe/Step、趋势和已检查项目，联系高级EE或Vendor。"
+    ],
+    "parameters": [
+      {
+        "name": "Actual Temperature",
+        "description": "设备当前温度反馈。应结合Setpoint、控制输出和变化速率判断是真实温度异常、热源/冷源能力不足，还是传感器读数失真。"
+      },
+      {
+        "name": "Temperature Setpoint",
+        "description": "温控回路的目标温度。Recipe切换后的正常升降温过程不应误判为硬件故障。"
+      },
+      {
+        "name": "Cooling Water Flow",
+        "description": "冷却水回路流量反馈。低流量可能同时影响RF、ESC、腔体壁和泵等多个模块。"
+      }
+    ],
+    "components": [
+      "Temperature Sensor",
+      "Heater or Chiller",
+      "Cooling Loop",
+      "Thermocouple",
+      "Thermocouple Wiring",
+      "Temperature Input Module",
+      "Temperature Configuration"
+    ],
+    "relatedAlarmIds": [
+      "ETCH-TEMP-0001",
+      "ETCH-TEMP-0002",
+      "ETCH-TEMP-0003",
+      "ETCH-TEMP-0004"
+    ],
+    "tags": [
+      "Temperature",
+      "Thermocouple",
+      "Fault"
+    ],
+    "verificationStatus": "Generic Training",
+    "version": "1.1"
+  }
+]
